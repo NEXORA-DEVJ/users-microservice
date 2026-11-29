@@ -14,20 +14,6 @@ public class User {
     private String password;
     private Role role;
 
-    public User(){
-    }
-
-    public User(Long id, String firstname, String lastName, String documentNumber, String phone, LocalDate birthDate, String email, String password, Role role){
-        this.id = id;
-        this.firstName = firstname;
-        this.lastName = lastName;
-        this.documentNumber = documentNumber;
-        this.phone = phone;
-        this.birthDate = birthDate;
-        this.email = email;
-        this.password = password;
-        this.role = role;
-    }
     public Long getId() {
         return id;
     }
