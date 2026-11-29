@@ -1,7 +1,5 @@
 package com.pragma.users.domain.model;
 
-import lombok.Getter;
-
 import java.time.LocalDate;
 
 public class User {
