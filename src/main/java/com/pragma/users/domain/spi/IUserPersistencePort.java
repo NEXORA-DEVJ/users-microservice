@@ -6,7 +6,7 @@ public interface IUserPersistencePort {
 
     User saveUser(User user);
 
-    Boolean existsByEmail(String email);
+    boolean existsByEmail(String email);
 
-    Boolean existsByDocumentNumber(String documentNumber);
+    boolean existsByDocumentNumber(String documentNumber);
 }
