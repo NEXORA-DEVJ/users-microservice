@@ -1,0 +1,242 @@
+package com.pragma.users.domain.usecase;
+
+import com.pragma.users.domain.exception.InvalidUserDataException;
+import com.pragma.users.domain.exception.RoleNotFoundException;
+import com.pragma.users.domain.exception.UnderageUserException;
+import com.pragma.users.domain.exception.UserAlreadyExistsException;
+import com.pragma.users.domain.model.Role;
+import com.pragma.users.domain.model.User;
+import com.pragma.users.domain.spi.IPasswordEncoderPort;
+import com.pragma.users.domain.spi.IRolePersistencePort;
+import com.pragma.users.domain.spi.IUserPersistencePort;
+import com.pragma.users.domain.util.DomainConstants;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class UserUseCaseTest {
+
+    private static final ZoneId BOGOTA_ZONE = ZoneId.of(DomainConstants.TIME_ZONE_ID);
+    private static final String RAW_PASSWORD = "SecurePassword123";
+    private static final String ENCODED_PASSWORD = "$2a$10$encodedBcryptPasswordHash";
+
+    @Mock
+    private IUserPersistencePort userPersistencePort;
+
+    @Mock
+    private IRolePersistencePort rolePersistencePort;
+
+    @Mock
+    private IPasswordEncoderPort passwordEncoderPort;
+
+    @InjectMocks
+    private UserUseCase userUseCase;
+
+    private User validUser;
+    private Role ownerRole;
+
+    @BeforeEach
+    void setUp(){
+
+        ownerRole = new Role(2L,DomainConstants.OWNER_ROLE_NAME, "Restaurant owner");
+
+        validUser = new User();
+        validUser.setFirstName("Jann");
+        validUser.setLastName("Ortiz");
+        validUser.setDocumentNumber("1094045411");
+        validUser.setPhone("+573118864781");
+        validUser.setBirthDate(LocalDate.now(BOGOTA_ZONE).minusYears(22));
+        validUser.setEmail("jannpierre00@gmail.com");
+        validUser.setPassword(RAW_PASSWORD);
+    }
+
+    @Test
+    void shouldCreateOwnerSuccessfullyWhenDataIsValid() {
+
+        when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
+        when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(false);
+        when(rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.of(ownerRole));
+        when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User createdOwner = userUseCase.createOwner(validUser);
+
+        assertNotNull(createdOwner);
+        assertEquals(DomainConstants.OWNER_ROLE_NAME, createdOwner.getRole().getName());
+        assertEquals(ENCODED_PASSWORD, createdOwner.getPassword());
+        verify(passwordEncoderPort, times(1)).encode(RAW_PASSWORD);
+        verify(userPersistencePort, times(1)).saveUser(validUser);
+    }
+
+    @Test
+    void shouldCreateOwnerSuccessfullyWhenOwnerTurnsEighteenToday(){
+
+        validUser.setBirthDate(LocalDate.now(BOGOTA_ZONE).minusYears(DomainConstants.LEGAL_AGE_YEARS));
+        when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
+        when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(false);
+        when(rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.of(ownerRole));
+        when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User createdOwner = userUseCase.createOwner(validUser);
+
+        assertNotNull(createdOwner);
+        verify(userPersistencePort, times(1)).saveUser(validUser);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"+573005698325", "3005698325", "1234567890123"})
+    void shouldCreateOwnerSuccessfullyWhenPhoneFormatIsValid(String validPhone){
+
+        validUser.setPhone(validPhone);
+        when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
+        when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(false);
+        when(rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.of(ownerRole));
+        when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User createdOwner = userUseCase.createOwner(validUser);
+
+        assertEquals(validPhone, createdOwner.getPhone());
+        verify(userPersistencePort, times(1)).saveUser(validUser);
+    }
+
+    @Test
+    void shouldThrowInvalidUserDataExceptionWhenUserIsNull() {
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(null));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldThrowInvalidUserDataExceptionWhenFirstNameIsBlank(String invalidFirstName) {
+        validUser.setFirstName(invalidFirstName);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldThrowInvalidUserDataExceptionWhenLastNameIsBlank(String invalidLastName) {
+        validUser.setLastName(invalidLastName);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldThrowInvalidUserDataExceptionWhenPasswordIsBlank(String invalidPassword) {
+        validUser.setPassword(invalidPassword);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "12345abc", "123.45", "-102030", "+102030"})
+    void shouldThrowInvalidUserDataExceptionWhenDocumentNumberIsInvalid(String invalidDocument) {
+        validUser.setDocumentNumber(invalidDocument);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "+", "+5730056983251", "12345678901234", "300-569-8325", "57+3005698325", "300abc1234"})
+    void shouldThrowInvalidUserDataExceptionWhenPhoneIsInvalid(String invalidPhone) {
+        validUser.setPhone(invalidPhone);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Test
+    void shouldThrowInvalidUserDataExceptionWhenBirthDateIsNull() {
+        validUser.setBirthDate(null);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Test
+    void shouldThrowInvalidUserDataExceptionWhenBirthDateIsInTheFuture() {
+        validUser.setBirthDate(LocalDate.now(BOGOTA_ZONE).plusDays(1));
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Test
+    void shouldThrowUnderageUserExceptionWhenOwnerIsUnderEighteen() {
+        validUser.setBirthDate(LocalDate.now(BOGOTA_ZONE).minusYears(DomainConstants.LEGAL_AGE_YEARS).plusDays(1));
+
+        assertThrows(UnderageUserException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "invalid-email", "user@", "@domain.com", "user@domain", "user@domain.c", "user name@domain.com"})
+    void shouldThrowInvalidUserDataExceptionWhenEmailIsInvalid(String invalidEmail) {
+        validUser.setEmail(invalidEmail);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Test
+    void shouldThrowUserAlreadyExistsExceptionWhenEmailExists() {
+        when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(true);
+
+        assertThrows(UserAlreadyExistsException.class, () -> userUseCase.createOwner(validUser));
+        verify(userPersistencePort, never()).existsByDocumentNumber(any());
+        verify(userPersistencePort, never()).saveUser(any());
+    }
+
+    @Test
+    void shouldThrowUserAlreadyExistsExceptionWhenDocumentNumberExists() {
+        when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
+        when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(true);
+
+        assertThrows(UserAlreadyExistsException.class, () -> userUseCase.createOwner(validUser));
+        verify(userPersistencePort, never()).saveUser(any());
+    }
+
+    @Test
+    void shouldThrowRoleNotFoundExceptionWhenOwnerRoleDoesNotExist() {
+        when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
+        when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(false);
+        when(rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.empty());
+
+        assertThrows(RoleNotFoundException.class, () -> userUseCase.createOwner(validUser));
+        verify(passwordEncoderPort, never()).encode(any());
+        verify(userPersistencePort, never()).saveUser(any());
+    }
+}
