@@ -1,0 +1,128 @@
+package com.pragma.users.domain.usecase;
+
+import com.pragma.users.domain.api.IUserServicePort;
+import com.pragma.users.domain.exception.InvalidUserDataException;
+import com.pragma.users.domain.exception.RoleNotFoundException;
+import com.pragma.users.domain.exception.UnderageUserException;
+import com.pragma.users.domain.exception.UserAlreadyExistsException;
+import com.pragma.users.domain.model.Role;
+import com.pragma.users.domain.model.User;
+import com.pragma.users.domain.spi.IPasswordEncoderPort;
+import com.pragma.users.domain.spi.IRolePersistencePort;
+import com.pragma.users.domain.spi.IUserPersistencePort;
+import com.pragma.users.domain.util.DomainConstants;
+
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.ZoneId;
+
+public class UserUseCase implements IUserServicePort {
+
+    private final IUserPersistencePort userPersistencePort;
+    private final IRolePersistencePort rolePersistencePort;
+    private final IPasswordEncoderPort passwordEncoderPort;
+
+    public UserUseCase(IUserPersistencePort userPersistencePort,
+                       IRolePersistencePort rolePersistencePort,
+                       IPasswordEncoderPort passwordEncoderPort
+    ) {
+        this.userPersistencePort = userPersistencePort;
+        this.rolePersistencePort = rolePersistencePort;
+        this.passwordEncoderPort = passwordEncoderPort;
+    }
+
+    @Override
+    public User createOwner(User user) {
+
+        validateOwnerFields(user);
+        validateUserUniqueness(user);
+
+        Role ownerRole = rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)
+                .orElseThrow(() -> new RoleNotFoundException("Role owner was not found"));
+
+        user.setRole(ownerRole);
+        user.setPassword(passwordEncoderPort.encode(user.getPassword()));
+
+        return userPersistencePort.saveUser(user);
+    }
+
+    private void validateOwnerFields(User user) {
+
+        if (user == null){
+            throw new InvalidUserDataException("User data must not be null");
+        }
+        validateRequiredText(user.getFirstName(), "First name is required");
+        validateRequiredText(user.getLastName(), "Last name is required");
+        validateDocumentNumber(user.getDocumentNumber());
+        validatePhone(user.getPhone());
+        validateBirthDate(user.getBirthDate());
+        validateEmail(user.getEmail());
+        validateRequiredText(user.getPassword(), "Password is required");
+    }
+
+    private void validateRequiredText(String value, String errorMessage) {
+
+        if (value == null || value.isBlank()){
+            throw new InvalidUserDataException(errorMessage);
+        }
+    }
+
+    private void validateDocumentNumber(String documentNumber) {
+
+        validateRequiredText(documentNumber, "Document is required");
+
+        if (!documentNumber.matches(DomainConstants.NUMERIC_REGEX)){
+            throw new InvalidUserDataException("Document number must contain only digits");
+        }
+    }
+
+    private void validatePhone(String phone) {
+
+        validateRequiredText(phone, "Phone is required");
+        boolean isInvalidLength = phone.length() > DomainConstants.MAX_PHONE_LENGTH;
+        boolean isInvalidFormat = !phone.matches(DomainConstants.PHONE_REGEX);
+
+        if (isInvalidLength || isInvalidFormat){
+            throw new InvalidUserDataException("Phone must have at most 13 characters, digits only and optional leading '+'");
+        }
+    }
+
+    private void validateBirthDate(LocalDate birthDate) {
+
+        if (birthDate == null){
+            throw new InvalidUserDataException("Birth date is required");
+        }
+
+        LocalDate currentDate = LocalDate.now(ZoneId.of(DomainConstants.TIME_ZONE_ID));
+
+        if (birthDate.isAfter(currentDate)) {
+            throw new InvalidUserDataException("Birth date cannot be in the future");
+        }
+
+        int age = Period.between(birthDate, currentDate).getYears();
+
+        if (age < DomainConstants.LEGAL_AGE_YEARS){
+            throw new UnderageUserException("Owner must be at least 18 years old");
+        }
+    }
+
+    private void validateEmail(String email) {
+
+        validateRequiredText(email, "Email is required");
+
+        if (!email.matches(DomainConstants.EMAIL_REGEX)) {
+            throw new InvalidUserDataException("Email format is invalid");
+        }
+    }
+
+    private void validateUserUniqueness(User user) {
+
+        if (userPersistencePort.existsByEmail(user.getEmail())) {
+            throw new UserAlreadyExistsException("A user with this email already exists");
+        }
+
+        if (userPersistencePort.existsByDocumentNumber(user.getDocumentNumber())) {
+            throw new UserAlreadyExistsException("A user with this document number already exists");
+        }
+    }
+}
