@@ -8,6 +8,8 @@ import com.pragma.users.infrastructure.output.jpa.repository.IUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
+
 @Component
 @RequiredArgsConstructor
 public class UserJpaAdapter implements IUserPersistencePort {
@@ -30,5 +32,12 @@ public class UserJpaAdapter implements IUserPersistencePort {
     @Override
     public boolean existsByDocumentNumber(String documentNumber) {
         return userRepository.existsByDocumentNumber(documentNumber);
+    }
+
+    @Override
+    public Optional<User> findById(Long id){
+
+        return userRepository.findById(id)
+                .map(userEntityMapper::toUser);
     }
 }
