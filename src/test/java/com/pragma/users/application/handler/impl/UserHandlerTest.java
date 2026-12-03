@@ -102,4 +102,19 @@ class UserHandlerTest {
         verify(userServicePort, times(1)).createOwner(mappedUser);
         verify(userResponseMapper, times(1)).toResponseDto(createdUser);
     }
+
+    @Test
+    void shouldFindUserByIdSuccessfully() {
+
+        when(userServicePort.findUserById(1L)).thenReturn(createdUser);
+        when(userResponseMapper.toResponseDto(createdUser)).thenReturn(expectedResponseDto);
+
+        UserResponseDto actualResponse = userHandler.findUserById(1L);
+
+        assertNotNull(actualResponse);
+        assertEquals(1L, actualResponse.getId());
+        assertEquals(DomainConstants.OWNER_ROLE_NAME, actualResponse.getRole());
+        verify(userServicePort, times(1)).findUserById(1L);
+        verify(userResponseMapper, times(1)).toResponseDto(createdUser);
+    }
 }
