@@ -5,6 +5,7 @@ import com.pragma.users.domain.exception.InvalidUserDataException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
+import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.model.Role;
 import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
@@ -44,6 +45,18 @@ public class UserUseCase implements IUserServicePort {
         user.setPassword(passwordEncoderPort.encode(user.getPassword()));
 
         return userPersistencePort.saveUser(user);
+    }
+
+    @Override
+    public User findUserById(Long id){
+
+        if (id == null || id <= 0){
+
+            throw new InvalidUserDataException("User id must be a positive number");
+        }
+
+        return userPersistencePort.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("User with id " + id + "was not found"));
     }
 
     private void validateOwnerFields(User user) {

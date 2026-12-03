@@ -6,6 +6,8 @@ import com.pragma.users.application.dto.response.UserResponseDto;
 public interface IUserHandler {
 
     UserResponseDto createOwner(CreateOwnerRequestDto createOwnerRequestDto);
+
+    UserResponseDto findUserById(Long id);
 }
 
 

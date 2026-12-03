@@ -27,4 +27,13 @@ public class UserHandler implements IUserHandler {
         User createdUser = userServicePort.createOwner(user);
         return userResponseMapper.toResponseDto(createdUser);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponseDto findUserById(Long id){
+
+        User foundUser = userServicePort.findUserById(id);
+
+        return userResponseMapper.toResponseDto(foundUser);
+    }
 }

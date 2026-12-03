@@ -5,6 +5,7 @@ import com.pragma.users.application.dto.response.UserResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
 import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
+import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.util.DomainConstants;
 import com.pragma.users.infrastructure.exceptionhandler.ControllerAdvisor;
 import java.time.LocalDate;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class UserRestControllerTest {
 
     private static final String CREATE_OWNER_URL = "/api/v1/users/owner";
+    private static final String GET_USER_BY_ID_URL = "/api/v1/users/{id}";
 
     @Mock
     private IUserHandler userHandler;
@@ -128,5 +131,30 @@ class UserRestControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.statusCode").value(400))
                 .andExpect(jsonPath("$.message").value("Owner must be at least 18 years old"));
+    }
+
+    @Test
+    void shouldReturnOkWhenUserIdExists() throws Exception {
+
+        when(userHandler.findUserById(1L)).thenReturn(responseDto);
+
+        mockMvc.perform(get(GET_USER_BY_ID_URL, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.role").value(DomainConstants.OWNER_ROLE_NAME));
+
+        verify(userHandler, times(1)).findUserById(1L);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+
+        when(userHandler.findUserById(99L))
+                .thenThrow(new UserNotFoundException("User with id 99 was not found"));
+
+        mockMvc.perform(get(GET_USER_BY_ID_URL, 99L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.statusCode").value(404))
+                .andExpect(jsonPath("$.message").value("User with id 99 was not found"));
     }
 }

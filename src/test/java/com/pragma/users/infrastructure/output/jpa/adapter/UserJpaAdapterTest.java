@@ -10,10 +10,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -76,5 +80,37 @@ class UserJpaAdapterTest {
 
         assertFalse(exists);
         verify(userRepository, times(1)).existsByDocumentNumber(documentNumber);
+    }
+
+    @Test
+    void shouldReturnUserWhenIdExists() {
+
+        UserEntity entity = new UserEntity();
+        entity.setId(1L);
+        entity.setEmail("owner@gmail.com");
+
+        User expectedUser = new User();
+        expectedUser.setId(1L);
+        expectedUser.setEmail("owner@gmail.com");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(entity));
+        when(userEntityMapper.toUser(entity)).thenReturn(expectedUser);
+
+        Optional<User> result = userJpaAdapter.findById(1L);
+
+        assertTrue(result.isPresent());
+        assertEquals(1L, result.get().getId());
+        verify(userRepository, times(1)).findById(1L);
+    }
+
+    @Test
+    void shouldReturnEmptyOptionalWhenIdDoesNotExist() {
+
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        Optional<User> result = userJpaAdapter.findById(99L);
+
+        assertTrue(result.isEmpty());
+        verify(userEntityMapper, never()).toUser(any());
     }
 }

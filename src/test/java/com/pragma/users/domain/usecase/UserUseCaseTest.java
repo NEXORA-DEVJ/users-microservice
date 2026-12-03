@@ -4,6 +4,7 @@ import com.pragma.users.domain.exception.InvalidUserDataException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
+import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.model.Role;
 import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -238,5 +240,39 @@ class UserUseCaseTest {
         assertThrows(RoleNotFoundException.class, () -> userUseCase.createOwner(validUser));
         verify(passwordEncoderPort, never()).encode(any());
         verify(userPersistencePort, never()).saveUser(any());
+    }
+
+    @Test
+    void shouldFindUserWhenUserExist(){
+
+        validUser.setId(1L);
+        validUser.setRole(ownerRole);
+
+        when(userPersistencePort.findById(1L)).thenReturn(Optional.of(validUser));
+
+        User foundUser = userUseCase.findUserById(1L);
+
+        assertNotNull(foundUser);
+        assertEquals(1L, foundUser.getId());
+        assertEquals(DomainConstants.OWNER_ROLE_NAME, foundUser.getRole().getName());
+        verify(userPersistencePort, times(1)).findById(1L);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L})
+    void shouldThrowInvalidUserDataExceptionWhenUserIdIsNullOrNonPositive(Long invalidId){
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.findUserById(invalidId));
+        verifyNoInteractions(userPersistencePort);
+    }
+
+    @Test
+    void shouldThrowUserNotFoundExceptionWhenUserIdDoesNotExist(){
+
+        when(userPersistencePort.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(UserNotFoundException.class, () -> userUseCase.findUserById(99L));
+        verify(userPersistencePort, times(1)).findById(99L);
     }
 }
