@@ -4,6 +4,7 @@ import com.pragma.users.domain.exception.InvalidUserDataException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
+import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.util.DomainConstants;
 
 import java.time.LocalDateTime;
@@ -16,6 +17,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class ControllerAdvisor {
@@ -30,12 +32,6 @@ public class ControllerAdvisor {
     public ResponseEntity<ExceptionResponse> handleUserAlreadyExistsException(UserAlreadyExistsException exception) {
 
         return buildResponse(exception.getMessage(), HttpStatus.CONFLICT);
-    }
-
-    @ExceptionHandler(RoleNotFoundException.class)
-    public ResponseEntity<ExceptionResponse> handleRoleNotFoundException(RoleNotFoundException exception) {
-
-        return buildResponse(exception.getMessage(), HttpStatus.NOT_FOUND);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -54,6 +50,18 @@ public class ControllerAdvisor {
     public ResponseEntity<ExceptionResponse> handleUnreadableMessageException() {
 
         return buildResponse("Malformed JSON request or invalid field format", HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler({RoleNotFoundException.class, UserNotFoundException.class})
+    public ResponseEntity<ExceptionResponse> handleNotFoundDomainExceptions(RuntimeException exception) {
+
+        return buildResponse(exception.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ExceptionResponse> handleTypeMismatchException() {
+
+        return buildResponse("Invalid path or query parameter format", HttpStatus.BAD_REQUEST);
     }
 
     private ResponseEntity<ExceptionResponse> buildResponse(String message, HttpStatus status) {
