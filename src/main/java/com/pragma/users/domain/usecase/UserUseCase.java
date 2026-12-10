@@ -56,7 +56,7 @@ public class UserUseCase implements IUserServicePort {
         }
 
         return userPersistencePort.findById(id)
-                .orElseThrow(() -> new UserNotFoundException("User with id " + id + "was not found"));
+                .orElseThrow(() -> new UserNotFoundException("User with id " + id + " was not found"));
     }
 
     private void validateOwnerFields(User user) {
