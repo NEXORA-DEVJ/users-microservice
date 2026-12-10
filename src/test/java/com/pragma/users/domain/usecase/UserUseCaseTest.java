@@ -272,7 +272,12 @@ class UserUseCaseTest {
 
         when(userPersistencePort.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(UserNotFoundException.class, () -> userUseCase.findUserById(99L));
+        UserNotFoundException exception = assertThrows(
+                UserNotFoundException.class,
+                () -> userUseCase.findUserById(99L)
+        );
+
+        assertEquals("User with id 99 was not found", exception.getMessage());
         verify(userPersistencePort, times(1)).findById(99L);
     }
 }
