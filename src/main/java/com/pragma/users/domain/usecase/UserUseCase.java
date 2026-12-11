@@ -13,6 +13,7 @@ import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
 import com.pragma.users.domain.util.DomainConstants;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneId;
@@ -62,20 +63,26 @@ public class UserUseCase implements IUserServicePort {
     private void validateOwnerFields(User user) {
 
         if (user == null){
+
             throw new InvalidUserDataException("User data must not be null");
         }
+
         validateRequiredText(user.getFirstName(), "First name is required");
+        validateMaxLength(user.getFirstName(), DomainConstants.MAX_NAME_LENGTH, "First name");
         validateRequiredText(user.getLastName(), "Last name is required");
+        validateMaxLength(user.getLastName(), DomainConstants.MAX_NAME_LENGTH, "Last name");
         validateDocumentNumber(user.getDocumentNumber());
         validatePhone(user.getPhone());
         validateBirthDate(user.getBirthDate());
         validateEmail(user.getEmail());
         validateRequiredText(user.getPassword(), "Password is required");
+        validatePasswordLength(user.getPassword());
     }
 
     private void validateRequiredText(String value, String errorMessage) {
 
         if (value == null || value.isBlank()){
+
             throw new InvalidUserDataException(errorMessage);
         }
     }
@@ -83,8 +90,10 @@ public class UserUseCase implements IUserServicePort {
     private void validateDocumentNumber(String documentNumber) {
 
         validateRequiredText(documentNumber, "Document is required");
+        validateMaxLength(documentNumber, DomainConstants.MAX_DOCUMENT_LENGTH, "Document");
 
         if (!documentNumber.matches(DomainConstants.NUMERIC_REGEX)){
+
             throw new InvalidUserDataException("Document number must contain only digits");
         }
     }
@@ -96,6 +105,7 @@ public class UserUseCase implements IUserServicePort {
         boolean isInvalidFormat = !phone.matches(DomainConstants.PHONE_REGEX);
 
         if (isInvalidLength || isInvalidFormat){
+
             throw new InvalidUserDataException("Phone must have at most 13 characters, digits only and optional leading '+'");
         }
     }
@@ -103,18 +113,21 @@ public class UserUseCase implements IUserServicePort {
     private void validateBirthDate(LocalDate birthDate) {
 
         if (birthDate == null){
+
             throw new InvalidUserDataException("Birth date is required");
         }
 
         LocalDate currentDate = LocalDate.now(ZoneId.of(DomainConstants.TIME_ZONE_ID));
 
         if (birthDate.isAfter(currentDate)) {
+
             throw new InvalidUserDataException("Birth date cannot be in the future");
         }
 
         int age = Period.between(birthDate, currentDate).getYears();
 
         if (age < DomainConstants.LEGAL_AGE_YEARS){
+
             throw new UnderageUserException("Owner must be at least 18 years old");
         }
     }
@@ -122,8 +135,10 @@ public class UserUseCase implements IUserServicePort {
     private void validateEmail(String email) {
 
         validateRequiredText(email, "Email is required");
+        validateMaxLength(email, DomainConstants.MAX_EMAIL_LENGTH, "Email");
 
         if (!email.matches(DomainConstants.EMAIL_REGEX)) {
+
             throw new InvalidUserDataException("Email format is invalid");
         }
     }
@@ -131,11 +146,29 @@ public class UserUseCase implements IUserServicePort {
     private void validateUserUniqueness(User user) {
 
         if (userPersistencePort.existsByEmail(user.getEmail())) {
+
             throw new UserAlreadyExistsException("A user with this email already exists");
         }
 
         if (userPersistencePort.existsByDocumentNumber(user.getDocumentNumber())) {
+
             throw new UserAlreadyExistsException("A user with this document number already exists");
+        }
+    }
+
+    private void validateMaxLength(String value, int maxLength, String fieldName){
+
+        if (value.length() > maxLength){
+
+            throw new InvalidUserDataException(fieldName + " must have at most " + maxLength + " characters");
+        }
+    }
+
+    private void validatePasswordLength(String password){
+
+        if (password.getBytes(StandardCharsets.UTF_8).length > DomainConstants.MAX_PASSWORD_BYTES){
+
+            throw new InvalidUserDataException("Password must have at most " + DomainConstants.MAX_PASSWORD_BYTES + " bytes");
         }
     }
 }

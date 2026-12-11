@@ -280,4 +280,46 @@ class UserUseCaseTest {
         assertEquals("User with id 99 was not found", exception.getMessage());
         verify(userPersistencePort, times(1)).findById(99L);
     }
+
+    @Test
+    void shouldThrowInvalidUserDataExceptionWhenFirstNameExceedsMaxLength() {
+        validUser.setFirstName("a".repeat(DomainConstants.MAX_NAME_LENGTH + 1));
+
+        InvalidUserDataException exception = assertThrows(
+                InvalidUserDataException.class,
+                () -> userUseCase.createOwner(validUser)
+        );
+
+        assertEquals("First name must have at most 100 characters", exception.getMessage());
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Test
+    void shouldThrowInvalidUserDataExceptionWhenDocumentExceedsMaxLength() {
+        validUser.setDocumentNumber("1".repeat(DomainConstants.MAX_DOCUMENT_LENGTH + 1));
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Test
+    void shouldThrowInvalidUserDataExceptionWhenPasswordExceedsMaxBytes() {
+        validUser.setPassword("a".repeat(DomainConstants.MAX_PASSWORD_BYTES + 1));
+
+        InvalidUserDataException exception = assertThrows(
+                InvalidUserDataException.class,
+                () -> userUseCase.createOwner(validUser)
+        );
+
+        assertEquals("Password must have at most 72 bytes", exception.getMessage());
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Test
+    void shouldThrowInvalidUserDataExceptionWhenPasswordWithAccentsExceedsMaxBytes() {
+        validUser.setPassword("á".repeat(37));
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
 }
