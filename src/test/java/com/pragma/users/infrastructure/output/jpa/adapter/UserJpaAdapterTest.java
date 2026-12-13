@@ -34,6 +34,7 @@ class UserJpaAdapterTest {
     @InjectMocks
     private UserJpaAdapter userJpaAdapter;
 
+    @Test
     void shouldSaveUserSuccessfully() {
         User inputUser = new User();
         inputUser.setEmail("owner@gmail.com");
