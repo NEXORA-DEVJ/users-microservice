@@ -8,3 +8,6 @@ spring:
     hibernate:
       ddl-auto: create-drop
     show-sql: false
+admin:
+  email: admin@test.com
+  password: Test123*
