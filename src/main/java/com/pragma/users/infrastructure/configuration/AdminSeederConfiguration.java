@@ -1,6 +1,6 @@
 package com.pragma.users.infrastructure.configuration;
 
-import com.pragma.users.domain.util.DomainConstants;
+import com.pragma.users.domain.model.RoleName;
 import com.pragma.users.infrastructure.output.jpa.entity.RoleEntity;
 import com.pragma.users.infrastructure.output.jpa.entity.UserEntity;
 import com.pragma.users.infrastructure.output.jpa.repository.IRoleRepository;
@@ -37,7 +37,7 @@ public class AdminSeederConfiguration {
                 return;
             }
 
-            RoleEntity adminRole = roleRepository.findByName(DomainConstants.ADMIN_ROLE_NAME)
+            RoleEntity adminRole = roleRepository.findByName(RoleName.ADMIN.name())
                     .orElseThrow(() -> new IllegalStateException("Role ADMIN must exist before creating the admin user"));
 
             UserEntity admin = new UserEntity();

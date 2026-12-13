@@ -2,8 +2,6 @@ package com.pragma.users.domain.util;
 
 public final class DomainConstants {
 
-    public static final String OWNER_ROLE_NAME = "OWNER";
-    public static final String ADMIN_ROLE_NAME = "ADMIN";
     public static final int LEGAL_AGE_YEARS = 18;
     public static final int MAX_PHONE_LENGTH = 13;
     public static final String NUMERIC_REGEX = "^[0-9]+$";

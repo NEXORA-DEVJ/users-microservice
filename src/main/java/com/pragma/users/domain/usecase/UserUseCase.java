@@ -7,6 +7,7 @@ import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
 import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.model.Role;
+import com.pragma.users.domain.model.RoleName;
 import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
@@ -39,7 +40,7 @@ public class UserUseCase implements IUserServicePort {
         validateOwnerFields(user);
         validateUserUniqueness(user);
 
-        Role ownerRole = rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)
+        Role ownerRole = rolePersistencePort.findByName(RoleName.OWNER.name())
                 .orElseThrow(() -> new RoleNotFoundException("Role owner was not found"));
 
         user.setRole(ownerRole);

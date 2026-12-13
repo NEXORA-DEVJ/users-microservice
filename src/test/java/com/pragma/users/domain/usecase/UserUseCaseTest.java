@@ -6,6 +6,7 @@ import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
 import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.model.Role;
+import com.pragma.users.domain.model.RoleName;
 import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
@@ -60,7 +61,7 @@ class UserUseCaseTest {
     @BeforeEach
     void setUp(){
 
-        ownerRole = new Role(2L,DomainConstants.OWNER_ROLE_NAME, "Restaurant owner");
+        ownerRole = new Role(2L, RoleName.OWNER.name(), "Restaurant owner");
 
         validUser = new User();
         validUser.setFirstName("Jann");
@@ -77,14 +78,14 @@ class UserUseCaseTest {
 
         when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
         when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(false);
-        when(rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.of(ownerRole));
+        when(rolePersistencePort.findByName(RoleName.OWNER.name())).thenReturn(Optional.of(ownerRole));
         when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
         when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         User createdOwner = userUseCase.createOwner(validUser);
 
         assertNotNull(createdOwner);
-        assertEquals(DomainConstants.OWNER_ROLE_NAME, createdOwner.getRole().getName());
+        assertEquals(RoleName.OWNER.name(), createdOwner.getRole().getName());
         assertEquals(ENCODED_PASSWORD, createdOwner.getPassword());
         verify(passwordEncoderPort, times(1)).encode(RAW_PASSWORD);
         verify(userPersistencePort, times(1)).saveUser(validUser);
@@ -96,7 +97,7 @@ class UserUseCaseTest {
         validUser.setBirthDate(LocalDate.now(BOGOTA_ZONE).minusYears(DomainConstants.LEGAL_AGE_YEARS));
         when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
         when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(false);
-        when(rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.of(ownerRole));
+        when(rolePersistencePort.findByName(RoleName.OWNER.name())).thenReturn(Optional.of(ownerRole));
         when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
         when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -113,7 +114,7 @@ class UserUseCaseTest {
         validUser.setPhone(validPhone);
         when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
         when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(false);
-        when(rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.of(ownerRole));
+        when(rolePersistencePort.findByName(RoleName.OWNER.name())).thenReturn(Optional.of(ownerRole));
         when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
         when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -235,7 +236,7 @@ class UserUseCaseTest {
     void shouldThrowRoleNotFoundExceptionWhenOwnerRoleDoesNotExist() {
         when(userPersistencePort.existsByEmail(validUser.getEmail())).thenReturn(false);
         when(userPersistencePort.existsByDocumentNumber(validUser.getDocumentNumber())).thenReturn(false);
-        when(rolePersistencePort.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.empty());
+        when(rolePersistencePort.findByName(RoleName.OWNER.name())).thenReturn(Optional.empty());
 
         assertThrows(RoleNotFoundException.class, () -> userUseCase.createOwner(validUser));
         verify(passwordEncoderPort, never()).encode(any());
@@ -254,7 +255,7 @@ class UserUseCaseTest {
 
         assertNotNull(foundUser);
         assertEquals(1L, foundUser.getId());
-        assertEquals(DomainConstants.OWNER_ROLE_NAME, foundUser.getRole().getName());
+        assertEquals(RoleName.OWNER.name(), foundUser.getRole().getName());
         verify(userPersistencePort, times(1)).findById(1L);
     }
 

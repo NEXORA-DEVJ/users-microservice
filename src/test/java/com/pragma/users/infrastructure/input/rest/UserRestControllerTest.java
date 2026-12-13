@@ -6,7 +6,7 @@ import com.pragma.users.application.handler.IUserHandler;
 import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
 import com.pragma.users.domain.exception.UserNotFoundException;
-import com.pragma.users.domain.util.DomainConstants;
+import com.pragma.users.domain.model.RoleName;
 import com.pragma.users.infrastructure.exceptionhandler.ControllerAdvisor;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,7 +72,7 @@ class UserRestControllerTest {
         responseDto.setPhone("+573118864781");
         responseDto.setBirthDate(LocalDate.of(2000, 9, 14));
         responseDto.setEmail("jannpierre00@gmail.com");
-        responseDto.setRole(DomainConstants.OWNER_ROLE_NAME);
+        responseDto.setRole(RoleName.OWNER.name());
     }
 
     @Test
@@ -86,7 +86,7 @@ class UserRestControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.email").value("jannpierre00@gmail.com"))
-                .andExpect(jsonPath("$.role").value(DomainConstants.OWNER_ROLE_NAME));
+                .andExpect(jsonPath("$.role").value(RoleName.OWNER.name()));
 
         verify(userHandler, times(1)).createOwner(any(CreateOwnerRequestDto.class));
     }
@@ -141,7 +141,7 @@ class UserRestControllerTest {
         mockMvc.perform(get(GET_USER_BY_ID_URL, 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.role").value(DomainConstants.OWNER_ROLE_NAME));
+                .andExpect(jsonPath("$.role").value(RoleName.OWNER.name()));
 
         verify(userHandler, times(1)).findUserById(1L);
     }
