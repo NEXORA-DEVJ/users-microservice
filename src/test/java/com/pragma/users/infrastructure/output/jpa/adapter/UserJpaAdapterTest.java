@@ -114,4 +114,31 @@ class UserJpaAdapterTest {
         assertTrue(result.isEmpty());
         verify(userEntityMapper, never()).toUser(any());
     }
+
+    @Test
+    void shouldReturnUserWhenEmailExists() {
+        UserEntity entity = new UserEntity();
+        entity.setEmail("owner@gmail.com");
+
+        User expectedUser = new User();
+        expectedUser.setEmail("owner@gmail.com");
+
+        when(userRepository.findByEmail("owner@gmail.com")).thenReturn(Optional.of(entity));
+        when(userEntityMapper.toUser(entity)).thenReturn(expectedUser);
+
+        Optional<User> result = userJpaAdapter.findByEmail("owner@gmail.com");
+
+        assertTrue(result.isPresent());
+        assertEquals("owner@gmail.com", result.get().getEmail());
+    }
+
+    @Test
+    void shouldReturnEmptyOptionalWhenEmailDoesNotExist() {
+        when(userRepository.findByEmail("missing@gmail.com")).thenReturn(Optional.empty());
+
+        Optional<User> result = userJpaAdapter.findByEmail("missing@gmail.com");
+
+        assertTrue(result.isEmpty());
+        verify(userEntityMapper, never()).toUser(any());
+    }
 }
