@@ -26,3 +26,7 @@ springdoc:
 admin:
   email: ${ADMIN_EMAIL:admin@plazoleta.com}
   password: ${ADMIN_PASSWORD:Admin123*}
+
+jwt:
+  secret: ${JWT_SECRET:wnH5PzzK31r48puQaA0EcCdA9vGm5qDmDqfuqwfuLHA=}
+  expiration-ms: ${JWT_EXPIRATION_MS:3600000}

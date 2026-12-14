@@ -29,6 +29,7 @@ ext {
 	mapstructVersion = '1.6.3'
 	lombokMapstructBindingVersion = '0.2.0'
 	springdocVersion = '3.2.1'
+	jjwtVersion = '0.13.0'
 }
 
 dependencies {
@@ -37,7 +38,10 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.security:spring-security-crypto'
 	implementation "org.mapstruct:mapstruct:${mapstructVersion}"
+	implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
 	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
+	runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
+	runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
 
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'com.mysql:mysql-connector-j'

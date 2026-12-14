@@ -1,5 +1,6 @@
 package com.pragma.users.infrastructure.exceptionhandler;
 
+import com.pragma.users.domain.exception.InvalidCredentialsException;
 import com.pragma.users.domain.exception.InvalidUserDataException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderageUserException;
@@ -56,6 +57,12 @@ public class ControllerAdvisor {
     public ResponseEntity<ExceptionResponse> handleNotFoundDomainExceptions(RuntimeException exception) {
 
         return buildResponse(exception.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ExceptionResponse> handleInvalidCredentialsException(InvalidCredentialsException exception) {
+
+        return buildResponse(exception.getMessage(), HttpStatus.UNAUTHORIZED);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

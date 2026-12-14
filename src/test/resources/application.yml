@@ -8,6 +8,11 @@ spring:
     hibernate:
       ddl-auto: create-drop
     show-sql: false
+
 admin:
   email: admin@test.com
   password: Test123*
+
+jwt:
+  secret: 8avspe3j/uXV/QE0ccnNZdLV6t+jXvKsD1Wozb8nJyw=
+  expiration-ms: 3600000
