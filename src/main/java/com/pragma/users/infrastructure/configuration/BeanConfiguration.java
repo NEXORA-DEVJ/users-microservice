@@ -1,9 +1,12 @@
 package com.pragma.users.infrastructure.configuration;
 
+import com.pragma.users.domain.api.IAuthServicePort;
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
+import com.pragma.users.domain.spi.ITokenProviderPort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
+import com.pragma.users.domain.usecase.AuthUseCase;
 import com.pragma.users.domain.usecase.UserUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,5 +27,12 @@ public class BeanConfiguration {
                                             IRolePersistencePort rolePersistencePort,
                                             IPasswordEncoderPort passwordEncoderPort){
         return new UserUseCase(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Bean
+    public IAuthServicePort authServicePort(IUserPersistencePort userPersistencePort,
+                                            IPasswordEncoderPort passwordEncoderPort,
+                                            ITokenProviderPort tokenProviderPort){
+        return new AuthUseCase(userPersistencePort, passwordEncoderPort, tokenProviderPort);
     }
 }

@@ -6,8 +6,8 @@ import com.pragma.users.application.mapper.IUserRequestMapper;
 import com.pragma.users.application.mapper.IUserResponseMapper;
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.model.Role;
+import com.pragma.users.domain.model.RoleName;
 import com.pragma.users.domain.model.User;
-import com.pragma.users.domain.util.DomainConstants;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +63,7 @@ class UserHandlerTest {
         mappedUser.setEmail(requestDto.getEmail());
         mappedUser.setPassword(requestDto.getPassword());
 
-        Role ownerRole = new Role(2L, DomainConstants.OWNER_ROLE_NAME, "Restaurant owner");
+        Role ownerRole = new Role(2L, RoleName.OWNER.name(), "Restaurant owner");
 
         createdUser = new User();
         createdUser.setId(1L);
@@ -84,11 +84,12 @@ class UserHandlerTest {
         expectedResponseDto.setPhone("+573118864781");
         expectedResponseDto.setBirthDate(LocalDate.of(2004, 9, 14));
         expectedResponseDto.setEmail("jannpierre00@gmail.com");
-        expectedResponseDto.setRole(DomainConstants.OWNER_ROLE_NAME);
+        expectedResponseDto.setRole(RoleName.OWNER.name());
     }
 
     @Test
     void shouldOrchestrateOwnerCreationSuccessfully() {
+
         when(userRequestMapper.toUser(requestDto)).thenReturn(mappedUser);
         when(userServicePort.createOwner(mappedUser)).thenReturn(createdUser);
         when(userResponseMapper.toResponseDto(createdUser)).thenReturn(expectedResponseDto);
@@ -97,7 +98,7 @@ class UserHandlerTest {
 
         assertNotNull(actualResponse);
         assertEquals(expectedResponseDto.getId(), actualResponse.getId());
-        assertEquals(DomainConstants.OWNER_ROLE_NAME, actualResponse.getRole());
+        assertEquals(RoleName.OWNER.name(), actualResponse.getRole());
         verify(userRequestMapper, times(1)).toUser(requestDto);
         verify(userServicePort, times(1)).createOwner(mappedUser);
         verify(userResponseMapper, times(1)).toResponseDto(createdUser);
@@ -113,7 +114,7 @@ class UserHandlerTest {
 
         assertNotNull(actualResponse);
         assertEquals(1L, actualResponse.getId());
-        assertEquals(DomainConstants.OWNER_ROLE_NAME, actualResponse.getRole());
+        assertEquals(RoleName.OWNER.name(), actualResponse.getRole());
         verify(userServicePort, times(1)).findUserById(1L);
         verify(userResponseMapper, times(1)).toResponseDto(createdUser);
     }

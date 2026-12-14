@@ -13,4 +13,6 @@ public interface IUserPersistencePort {
     boolean existsByDocumentNumber(String documentNumber);
 
     Optional<User> findById(Long id);
+
+    Optional<User> findByEmail(String email);
 }

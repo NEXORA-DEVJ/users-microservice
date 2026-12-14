@@ -1,7 +1,7 @@
 package com.pragma.users.infrastructure.output.jpa.adapter;
 
 import com.pragma.users.domain.model.Role;
-import com.pragma.users.domain.util.DomainConstants;
+import com.pragma.users.domain.model.RoleName;
 import com.pragma.users.infrastructure.output.jpa.entity.RoleEntity;
 import com.pragma.users.infrastructure.output.jpa.mapper.IRoleEntityMapper;
 import com.pragma.users.infrastructure.output.jpa.repository.IRoleRepository;
@@ -35,18 +35,18 @@ class RoleJpaAdapterTest {
     @Test
     void shouldReturnRoleWhenRoleNameExists(){
 
-        RoleEntity roleEntity = new RoleEntity(2L, DomainConstants.OWNER_ROLE_NAME, "Restaurant owner");
-        Role expectedRole = new Role(2L, DomainConstants.OWNER_ROLE_NAME, "Restaurant owner");
+        RoleEntity roleEntity = new RoleEntity(2L, RoleName.OWNER.name(), "Restaurant owner");
+        Role expectedRole = new Role(2L, RoleName.OWNER.name(), "Restaurant owner");
 
-        when(roleRepository.findByName(DomainConstants.OWNER_ROLE_NAME)).thenReturn(Optional.of(roleEntity));
+        when(roleRepository.findByName(RoleName.OWNER.name())).thenReturn(Optional.of(roleEntity));
 
         when(roleEntityMapper.toRole(roleEntity)).thenReturn(expectedRole);
 
-        Optional<Role> result = roleJpaAdapter.findByName(DomainConstants.OWNER_ROLE_NAME);
+        Optional<Role> result = roleJpaAdapter.findByName(RoleName.OWNER.name());
 
         assertTrue(result.isPresent());
-        assertEquals(DomainConstants.OWNER_ROLE_NAME, result.get().getName());
-        verify(roleRepository, times(1)).findByName(DomainConstants.OWNER_ROLE_NAME);
+        assertEquals(RoleName.OWNER.name(), result.get().getName());
+        verify(roleRepository, times(1)).findByName(RoleName.OWNER.name());
         verify(roleEntityMapper, times(1)).toRole(roleEntity);
     }
 
