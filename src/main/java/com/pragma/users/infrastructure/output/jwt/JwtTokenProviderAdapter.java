@@ -5,8 +5,6 @@ import com.pragma.users.domain.spi.ITokenProviderPort;
 import com.pragma.users.infrastructure.security.SecurityConstants;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -19,9 +17,9 @@ public class JwtTokenProviderAdapter implements ITokenProviderPort {
     private final SecretKey signingKey;
     private final long expirationMillis;
 
-    public JwtTokenProviderAdapter(@Value("${jwt.secret}") String secret,
+    public JwtTokenProviderAdapter(SecretKey jwtSigningKey,
                                    @Value("${jwt.expiration-ms}") long expirationMillis) {
-        this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
+        this.signingKey = jwtSigningKey;
         this.expirationMillis = expirationMillis;
     }
 

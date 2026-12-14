@@ -5,6 +5,7 @@ import com.pragma.users.domain.model.RoleName;
 import com.pragma.users.domain.model.User;
 import com.pragma.users.infrastructure.security.SecurityConstants;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -27,7 +28,7 @@ class JwtTokenProviderAdapterTest {
     private static final Long ROLE_ID = 2L;
 
     private final JwtTokenProviderAdapter jwtTokenProviderAdapter =
-            new JwtTokenProviderAdapter(SECRET, EXPIRATION_MILLIS);
+            new JwtTokenProviderAdapter(buildKey(SECRET), EXPIRATION_MILLIS);
 
     @Test
     void shouldGenerateSignedTokenWithUserIdRoleAndExpiration() {
@@ -52,11 +53,11 @@ class JwtTokenProviderAdapterTest {
     void shouldRejectTokenWhenVerifiedWithAnotherKey() {
 
         String token = jwtTokenProviderAdapter.generateToken(buildOwner());
-
-        assertThrows(SignatureException.class, () -> Jwts.parser()
+        JwtParser parserWithAnotherKey = Jwts.parser()
                 .verifyWith(buildKey(OTHER_SECRET))
-                .build()
-                .parseSignedClaims(token));
+                .build();
+
+        assertThrows(SignatureException.class, () -> parserWithAnotherKey.parseSignedClaims(token));
     }
 
     private User buildOwner() {
@@ -67,7 +68,7 @@ class JwtTokenProviderAdapterTest {
         return user;
     }
 
-    private SecretKey buildKey(String secret) {
+    private static SecretKey buildKey(String secret) {
 
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
     }
