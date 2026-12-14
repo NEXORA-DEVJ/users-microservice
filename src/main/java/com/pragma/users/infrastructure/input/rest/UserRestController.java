@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/users")
+@RequestMapping(ApiPaths.USERS)
 @RequiredArgsConstructor
 @Tag(name = "Users", description = "Endpoints for user management")
 public class UserRestController {
@@ -32,7 +32,7 @@ public class UserRestController {
             @ApiResponse(responseCode = "400", description = "Invalid input data or underage owner"),
             @ApiResponse(responseCode = "409", description = "User with email or document already exists")
     })
-    @PostMapping("/owner")
+    @PostMapping(ApiPaths.OWNER_SEGMENT)
     public ResponseEntity<UserResponseDto> createOwner(
             @Valid @RequestBody CreateOwnerRequestDto createOwnerRequestDto
     ) {

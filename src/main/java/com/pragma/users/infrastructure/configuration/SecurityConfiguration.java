@@ -1,6 +1,7 @@
 package com.pragma.users.infrastructure.configuration;
 
 import com.pragma.users.domain.model.RoleName;
+import com.pragma.users.infrastructure.input.rest.ApiPaths;
 import com.pragma.users.infrastructure.security.JwtAuthenticationFilter;
 import com.pragma.users.infrastructure.security.JwtTokenParser;
 import com.pragma.users.infrastructure.security.RestAccessDeniedHandler;
@@ -21,8 +22,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 public class SecurityConfiguration {
 
-    private static final String LOGIN_PATH = "/api/v1/auth/login";
-    private static final String CREATE_OWNER_PATH = "/api/v1/users/owner";
     private static final String ERROR_PATH = "/error";
     private static final String[] DOCUMENTATION_PATHS = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};
 
@@ -30,6 +29,8 @@ public class SecurityConfiguration {
     private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
     private final RestAccessDeniedHandler restAccessDeniedHandler;
 
+    // CSRF is disabled on purpose: the token travels in the Authorization header, not in cookies.
+    @SuppressWarnings("java:S4502")
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
@@ -39,10 +40,10 @@ public class SecurityConfiguration {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll()
+                        .requestMatchers(HttpMethod.POST, ApiPaths.LOGIN).permitAll()
                         .requestMatchers(DOCUMENTATION_PATHS).permitAll()
                         .requestMatchers(ERROR_PATH).permitAll()
-                        .requestMatchers(HttpMethod.POST, CREATE_OWNER_PATH).hasRole(RoleName.ADMIN.name())
+                        .requestMatchers(HttpMethod.POST, ApiPaths.CREATE_OWNER).hasRole(RoleName.ADMIN.name())
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(restAuthenticationEntryPoint)
