@@ -26,6 +26,7 @@ repositories {
 }
 
 ext {
+	set('springCloudVersion', '2026.0.0')
 	mapstructVersion = '1.6.3'
 	lombokMapstructBindingVersion = '0.2.0'
 	springdocVersion = '3.2.1'
@@ -37,6 +38,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
 	implementation "org.mapstruct:mapstruct:${mapstructVersion}"
 	implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
 	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
@@ -62,6 +64,12 @@ dependencies {
 	testAnnotationProcessor 'org.projectlombok:lombok'
 	testAnnotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
 	testAnnotationProcessor "org.projectlombok:lombok-mapstruct-binding:${lombokMapstructBindingVersion}"
+}
+
+dependencyManagement {
+	imports {
+		mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+	}
 }
 
 tasks.named('test') {

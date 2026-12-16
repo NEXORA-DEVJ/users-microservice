@@ -27,6 +27,10 @@ admin:
   email: ${ADMIN_EMAIL:admin@plazoleta.com}
   password: ${ADMIN_PASSWORD:Admin123*}
 
+external:
+  food-court-service:
+    url: ${FOOD_COURT_SERVICE_URL:http://localhost:8082}
+
 jwt:
   secret: ${JWT_SECRET:wnH5PzzK31r48puQaA0EcCdA9vGm5qDmDqfuqwfuLHA=}
   expiration-ms: ${JWT_EXPIRATION_MS:3600000}
