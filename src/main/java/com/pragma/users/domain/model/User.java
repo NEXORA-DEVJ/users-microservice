@@ -13,6 +13,7 @@ public class User {
     private String email;
     private String password;
     private Role role;
+    private Long restaurantId;
 
     public Long getId() {
         return id;
@@ -85,4 +86,8 @@ public class User {
     public void setRole(Role role) {
         this.role = role;
     }
+
+    public Long getRestaurantId() { return restaurantId; }
+
+    public void setRestaurantId(Long restaurantId) { this.restaurantId = restaurantId; }
 }
