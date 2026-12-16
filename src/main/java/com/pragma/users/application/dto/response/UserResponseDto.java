@@ -33,4 +33,7 @@ public class UserResponseDto {
 
     @Schema(description = "Assigned role name", example = "OWNER")
     private String role;
+
+    @Schema(description = "Restaurant the user works for (only employees have one)", example = "3")
+    private Long restaurantId;
 }
