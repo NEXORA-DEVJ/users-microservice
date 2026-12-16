@@ -13,6 +13,10 @@ admin:
   email: admin@test.com
   password: Test123*
 
+external:
+  food-court-service:
+    url: http://localhost:8082
+
 jwt:
   secret: 8avspe3j/uXV/QE0ccnNZdLV6t+jXvKsD1Wozb8nJyw=
   expiration-ms: 3600000
