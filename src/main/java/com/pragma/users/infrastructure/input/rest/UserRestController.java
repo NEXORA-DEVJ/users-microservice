@@ -1,5 +1,6 @@
 package com.pragma.users.infrastructure.input.rest;
 
+import com.pragma.users.application.dto.request.CreateEmployeeRequestDto;
 import com.pragma.users.application.dto.request.CreateOwnerRequestDto;
 import com.pragma.users.application.dto.response.UserResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
@@ -38,6 +39,23 @@ public class UserRestController {
     ) {
         UserResponseDto createdOwner = userHandler.createOwner(createOwnerRequestDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdOwner);
+    }
+
+    @Operation(summary = "Create a new employee for a restaurant")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Employee created successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "403", description = "Authenticated user is not the owner of the restaurant"),
+            @ApiResponse(responseCode = "404", description = "Restaurant not found"),
+            @ApiResponse(responseCode = "409", description = "User with email or document already exists"),
+            @ApiResponse(responseCode = "503", description = "Food court service unavailable")
+    })
+    @PostMapping(ApiPaths.EMPLOYEE_SEGMENT)
+    public ResponseEntity<UserResponseDto> createEmployee(
+            @Valid @RequestBody CreateEmployeeRequestDto createEmployeeRequestDto
+    ) {
+        UserResponseDto createdEmployee = userHandler.createEmployee(createEmployeeRequestDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdEmployee);
     }
 
     @Operation(summary = "Find a user by id")

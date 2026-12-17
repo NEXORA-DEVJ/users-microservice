@@ -44,6 +44,7 @@ public class SecurityConfiguration {
                         .requestMatchers(DOCUMENTATION_PATHS).permitAll()
                         .requestMatchers(ERROR_PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, ApiPaths.CREATE_OWNER).hasRole(RoleName.ADMIN.name())
+                        .requestMatchers(HttpMethod.POST, ApiPaths.CREATE_EMPLOYEE).hasRole(RoleName.OWNER.name())
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(restAuthenticationEntryPoint)
