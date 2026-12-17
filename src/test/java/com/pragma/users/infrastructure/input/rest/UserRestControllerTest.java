@@ -1,8 +1,12 @@
 package com.pragma.users.infrastructure.input.rest;
 
+import com.pragma.users.application.dto.request.CreateEmployeeRequestDto;
 import com.pragma.users.application.dto.request.CreateOwnerRequestDto;
 import com.pragma.users.application.dto.response.UserResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
+import com.pragma.users.domain.exception.ExternalServiceException;
+import com.pragma.users.domain.exception.NotRestaurantOwnerException;
+import com.pragma.users.domain.exception.RestaurantNotFoundException;
 import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
 import com.pragma.users.domain.exception.UserNotFoundException;
@@ -35,6 +39,7 @@ class UserRestControllerTest {
 
     private static final String CREATE_OWNER_URL = "/api/v1/users/owner";
     private static final String GET_USER_BY_ID_URL = "/api/v1/users/{id}";
+    private static final String CREATE_EMPLOYEE_URL = "/api/v1/users/employee";
 
     @Mock
     private IUserHandler userHandler;
@@ -156,5 +161,78 @@ class UserRestControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.statusCode").value(404))
                 .andExpect(jsonPath("$.message").value("User with id 99 was not found"));
+    }
+
+    @Test
+    void shouldReturnCreatedWhenEmployeeRequestIsValid() throws Exception {
+
+        responseDto.setRole(RoleName.EMPLOYEE.name());
+        responseDto.setRestaurantId(3L);
+        when(userHandler.createEmployee(any(CreateEmployeeRequestDto.class))).thenReturn(responseDto);
+
+        mockMvc.perform(post(CREATE_EMPLOYEE_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(buildEmployeeRequest())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value(RoleName.EMPLOYEE.name()))
+                .andExpect(jsonPath("$.restaurantId").value(3L));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenEmployeeRestaurantIdIsMissing() throws Exception {
+
+        CreateEmployeeRequestDto employeeRequest = buildEmployeeRequest();
+        employeeRequest.setRestaurantId(null);
+
+        mockMvc.perform(post(CREATE_EMPLOYEE_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(employeeRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("restaurantId: Restaurant id is required"));
+
+        verifyNoInteractions(userHandler);
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenOwnerDoesNotOwnTheRestaurant() throws Exception {
+
+        assertEmployeeCreationFails(new NotRestaurantOwnerException("not the owner"), 403);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenEmployeeRestaurantDoesNotExist() throws Exception {
+
+        assertEmployeeCreationFails(new RestaurantNotFoundException("restaurant not found"), 404);
+    }
+
+    @Test
+    void shouldReturnServiceUnavailableWhenFoodCourtServiceFails() throws Exception {
+
+        assertEmployeeCreationFails(new ExternalServiceException("food court down"), 503);
+    }
+
+    private void assertEmployeeCreationFails(RuntimeException failure, int expectedStatus) throws Exception {
+
+        when(userHandler.createEmployee(any(CreateEmployeeRequestDto.class))).thenThrow(failure);
+
+        mockMvc.perform(post(CREATE_EMPLOYEE_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(buildEmployeeRequest())))
+                .andExpect(status().is(expectedStatus))
+                .andExpect(jsonPath("$.statusCode").value(expectedStatus))
+                .andExpect(jsonPath("$.message").value(failure.getMessage()));
+    }
+
+    private CreateEmployeeRequestDto buildEmployeeRequest() {
+
+        CreateEmployeeRequestDto employeeRequest = new CreateEmployeeRequestDto();
+        employeeRequest.setFirstName("Pedro");
+        employeeRequest.setLastName("Gomez");
+        employeeRequest.setDocumentNumber("1094000111");
+        employeeRequest.setPhone("+573001112233");
+        employeeRequest.setEmail("pedro@example.com");
+        employeeRequest.setPassword("SecurePass123!");
+        employeeRequest.setRestaurantId(3L);
+        return employeeRequest;
     }
 }

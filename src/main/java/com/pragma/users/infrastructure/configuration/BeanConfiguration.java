@@ -2,7 +2,9 @@ package com.pragma.users.infrastructure.configuration;
 
 import com.pragma.users.domain.api.IAuthServicePort;
 import com.pragma.users.domain.api.IUserServicePort;
+import com.pragma.users.domain.spi.IAuthenticatedUserPort;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
+import com.pragma.users.domain.spi.IRestaurantExternalPort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.spi.ITokenProviderPort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
@@ -25,8 +27,11 @@ public class BeanConfiguration {
     @Bean
     public IUserServicePort userServicePort(IUserPersistencePort userPersistencePort,
                                             IRolePersistencePort rolePersistencePort,
-                                            IPasswordEncoderPort passwordEncoderPort){
-        return new UserUseCase(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+                                            IPasswordEncoderPort passwordEncoderPort,
+                                            IRestaurantExternalPort restaurantExternalPort,
+                                            IAuthenticatedUserPort authenticatedUserPort){
+        return new UserUseCase(userPersistencePort, rolePersistencePort, passwordEncoderPort,
+                restaurantExternalPort, authenticatedUserPort);
     }
 
     @Bean

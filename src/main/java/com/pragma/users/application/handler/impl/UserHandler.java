@@ -1,5 +1,6 @@
 package com.pragma.users.application.handler.impl;
 
+import com.pragma.users.application.dto.request.CreateEmployeeRequestDto;
 import com.pragma.users.application.dto.request.CreateOwnerRequestDto;
 import com.pragma.users.application.dto.response.UserResponseDto;
 import com.pragma.users.application.handler.IUserHandler;
@@ -26,6 +27,14 @@ public class UserHandler implements IUserHandler {
         User user = userRequestMapper.toUser(createOwnerRequestDto);
         User createdUser = userServicePort.createOwner(user);
         return userResponseMapper.toResponseDto(createdUser);
+    }
+
+    @Override
+    public UserResponseDto createEmployee(CreateEmployeeRequestDto createEmployeeRequestDto){
+
+        User user = userRequestMapper.toUser(createEmployeeRequestDto);
+        User createdEmployee = userServicePort.createEmployee(user);
+        return userResponseMapper.toResponseDto(createdEmployee);
     }
 
     @Override

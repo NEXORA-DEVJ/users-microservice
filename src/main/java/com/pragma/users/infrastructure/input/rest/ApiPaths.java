@@ -9,6 +9,8 @@ public final class ApiPaths {
     public static final String USERS = "/api/v1/users";
     public static final String OWNER_SEGMENT = "/owner";
     public static final String CREATE_OWNER = USERS + OWNER_SEGMENT;
+    public static final String EMPLOYEE_SEGMENT = "/employee";
+    public static final String CREATE_EMPLOYEE = USERS + EMPLOYEE_SEGMENT;
 
     private ApiPaths() {
         throw new IllegalStateException("Utility class");

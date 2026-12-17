@@ -2,6 +2,8 @@ package com.pragma.users.domain.usecase;
 
 import com.pragma.users.domain.api.IUserServicePort;
 import com.pragma.users.domain.exception.InvalidUserDataException;
+import com.pragma.users.domain.exception.NotRestaurantOwnerException;
+import com.pragma.users.domain.exception.RestaurantNotFoundException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
@@ -9,7 +11,9 @@ import com.pragma.users.domain.exception.UserNotFoundException;
 import com.pragma.users.domain.model.Role;
 import com.pragma.users.domain.model.RoleName;
 import com.pragma.users.domain.model.User;
+import com.pragma.users.domain.spi.IAuthenticatedUserPort;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
+import com.pragma.users.domain.spi.IRestaurantExternalPort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
 import com.pragma.users.domain.util.DomainConstants;
@@ -24,14 +28,20 @@ public class UserUseCase implements IUserServicePort {
     private final IUserPersistencePort userPersistencePort;
     private final IRolePersistencePort rolePersistencePort;
     private final IPasswordEncoderPort passwordEncoderPort;
+    private final IRestaurantExternalPort restaurantExternalPort;
+    private final IAuthenticatedUserPort authenticatedUserPort;
 
     public UserUseCase(IUserPersistencePort userPersistencePort,
                        IRolePersistencePort rolePersistencePort,
-                       IPasswordEncoderPort passwordEncoderPort
+                       IPasswordEncoderPort passwordEncoderPort,
+                       IRestaurantExternalPort restaurantExternalPort,
+                       IAuthenticatedUserPort authenticatedUserPort
     ) {
         this.userPersistencePort = userPersistencePort;
         this.rolePersistencePort = rolePersistencePort;
         this.passwordEncoderPort = passwordEncoderPort;
+        this.restaurantExternalPort = restaurantExternalPort;
+        this.authenticatedUserPort = authenticatedUserPort;
     }
 
     @Override
@@ -40,13 +50,17 @@ public class UserUseCase implements IUserServicePort {
         validateOwnerFields(user);
         validateUserUniqueness(user);
 
-        Role ownerRole = rolePersistencePort.findByName(RoleName.OWNER.name())
-                .orElseThrow(() -> new RoleNotFoundException("Role owner was not found"));
+        return registerWithRole(user, RoleName.OWNER);
+    }
 
-        user.setRole(ownerRole);
-        user.setPassword(passwordEncoderPort.encode(user.getPassword()));
+    @Override
+    public User createEmployee(User user) {
 
-        return userPersistencePort.saveUser(user);
+        validateEmployeeFields(user);
+        validateRestaurantOwnership(user.getRestaurantId());
+        validateUserUniqueness(user);
+
+        return registerWithRole(user, RoleName.EMPLOYEE);
     }
 
     @Override
@@ -63,6 +77,18 @@ public class UserUseCase implements IUserServicePort {
 
     private void validateOwnerFields(User user) {
 
+        validatePersonalFields(user);
+        validateBirthDate(user.getBirthDate());
+    }
+
+    private void validateEmployeeFields(User user) {
+
+        validatePersonalFields(user);
+        validateRestaurantId(user.getRestaurantId());
+    }
+
+    private void validatePersonalFields(User user) {
+
         if (user == null){
 
             throw new InvalidUserDataException("User data must not be null");
@@ -74,10 +100,39 @@ public class UserUseCase implements IUserServicePort {
         validateMaxLength(user.getLastName(), DomainConstants.MAX_NAME_LENGTH, "Last name");
         validateDocumentNumber(user.getDocumentNumber());
         validatePhone(user.getPhone());
-        validateBirthDate(user.getBirthDate());
         validateEmail(user.getEmail());
         validateRequiredText(user.getPassword(), "Password is required");
         validatePasswordLength(user.getPassword());
+    }
+
+    private void validateRestaurantId(Long restaurantId) {
+
+        if (restaurantId == null || restaurantId <= 0){
+
+            throw new InvalidUserDataException("Restaurant id must be a positive number");
+        }
+    }
+
+    private void validateRestaurantOwnership(Long restaurantId) {
+
+        Long ownerId = restaurantExternalPort.findOwnerIdByRestaurantId(restaurantId)
+                .orElseThrow(() -> new RestaurantNotFoundException("Restaurant with id " + restaurantId + " was not found"));
+
+        if (!authenticatedUserPort.getAuthenticatedUserId().equals(ownerId)) {
+
+            throw new NotRestaurantOwnerException(DomainConstants.NOT_RESTAURANT_OWNER_MESSAGE);
+        }
+    }
+
+    private User registerWithRole(User user, RoleName roleName) {
+
+        Role role = rolePersistencePort.findByName(roleName.name())
+                .orElseThrow(() -> new RoleNotFoundException("Role " + roleName.name() + " was not found"));
+
+        user.setRole(role);
+        user.setPassword(passwordEncoderPort.encode(user.getPassword()));
+
+        return userPersistencePort.saveUser(user);
     }
 
     private void validateRequiredText(String value, String errorMessage) {

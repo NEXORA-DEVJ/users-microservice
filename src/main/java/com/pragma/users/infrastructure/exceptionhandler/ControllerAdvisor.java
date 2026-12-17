@@ -1,7 +1,10 @@
 package com.pragma.users.infrastructure.exceptionhandler;
 
+import com.pragma.users.domain.exception.ExternalServiceException;
 import com.pragma.users.domain.exception.InvalidCredentialsException;
 import com.pragma.users.domain.exception.InvalidUserDataException;
+import com.pragma.users.domain.exception.NotRestaurantOwnerException;
+import com.pragma.users.domain.exception.RestaurantNotFoundException;
 import com.pragma.users.domain.exception.RoleNotFoundException;
 import com.pragma.users.domain.exception.UnderageUserException;
 import com.pragma.users.domain.exception.UserAlreadyExistsException;
@@ -53,7 +56,11 @@ public class ControllerAdvisor {
         return buildResponse("Malformed JSON request or invalid field format", HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler({RoleNotFoundException.class, UserNotFoundException.class})
+    @ExceptionHandler({
+            RoleNotFoundException.class,
+            UserNotFoundException.class,
+            RestaurantNotFoundException.class
+    })
     public ResponseEntity<ExceptionResponse> handleNotFoundDomainExceptions(RuntimeException exception) {
 
         return buildResponse(exception.getMessage(), HttpStatus.NOT_FOUND);
@@ -69,6 +76,18 @@ public class ControllerAdvisor {
     public ResponseEntity<ExceptionResponse> handleTypeMismatchException() {
 
         return buildResponse("Invalid path or query parameter format", HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(NotRestaurantOwnerException.class)
+    public ResponseEntity<ExceptionResponse> handleNotRestaurantOwnerException(NotRestaurantOwnerException exception) {
+
+        return buildResponse(exception.getMessage(), HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(ExternalServiceException.class)
+    public ResponseEntity<ExceptionResponse> handleExternalServiceException(ExternalServiceException exception) {
+
+        return buildResponse(exception.getMessage(), HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     private ResponseEntity<ExceptionResponse> buildResponse(String message, HttpStatus status) {
