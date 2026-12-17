@@ -6,5 +6,7 @@ public interface IUserServicePort {
 
     User createOwner(User user);
 
+    User createEmployee(User user);
+
     User findUserById(Long id);
 }
