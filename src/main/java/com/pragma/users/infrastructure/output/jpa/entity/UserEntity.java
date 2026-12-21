@@ -51,7 +51,4 @@ public class UserEntity {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "role_id", nullable = false)
     private RoleEntity role;
-
-    @Column(name = "restaurant_id")
-    private Long restaurantId;
 }

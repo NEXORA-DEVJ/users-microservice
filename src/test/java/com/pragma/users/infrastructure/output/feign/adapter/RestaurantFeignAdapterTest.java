@@ -2,6 +2,7 @@ package com.pragma.users.infrastructure.output.feign.adapter;
 
 import com.pragma.users.domain.exception.ExternalServiceException;
 import com.pragma.users.infrastructure.output.feign.client.IRestaurantFeignClient;
+import com.pragma.users.infrastructure.output.feign.dto.AssignEmployeeFeignRequestDto;
 import com.pragma.users.infrastructure.output.feign.dto.RestaurantFeignResponseDto;
 import feign.FeignException;
 import feign.Request;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,6 +20,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,6 +32,7 @@ class RestaurantFeignAdapterTest {
 
     private static final Long RESTAURANT_ID = 3L;
     private static final Long OWNER_ID = 8L;
+    private static final Long EMPLOYEE_ID = 15L;
 
     @Mock
     private IRestaurantFeignClient restaurantFeignClient;
@@ -115,5 +121,32 @@ class RestaurantFeignAdapterTest {
 
         assertThrows(ExternalServiceException.class,
                 () -> restaurantFeignAdapter.findOwnerIdByRestaurantId(RESTAURANT_ID));
+    }
+
+    @Test
+    void shouldSendEmployeeIdWhenAssigningEmployeeToRestaurant() {
+
+        restaurantFeignAdapter.assignEmployee(RESTAURANT_ID, EMPLOYEE_ID);
+
+        ArgumentCaptor<AssignEmployeeFeignRequestDto> captor =
+                ArgumentCaptor.forClass(AssignEmployeeFeignRequestDto.class);
+        verify(restaurantFeignClient, times(1)).assignEmployee(eq(RESTAURANT_ID), captor.capture());
+        assertEquals(EMPLOYEE_ID, captor.getValue().getEmployeeId());
+    }
+
+    @Test
+    void shouldThrowExternalServiceExceptionWhenEmployeeAssignmentFails() {
+
+        FeignException.Conflict conflictException = new FeignException.Conflict(
+                "Employee is already assigned to a restaurant",
+                dummyRequest,
+                new byte[0],
+                Collections.emptyMap()
+        );
+        doThrow(conflictException).when(restaurantFeignClient)
+                .assignEmployee(eq(RESTAURANT_ID), any(AssignEmployeeFeignRequestDto.class));
+
+        assertThrows(ExternalServiceException.class,
+                () -> restaurantFeignAdapter.assignEmployee(RESTAURANT_ID, EMPLOYEE_ID));
     }
 }

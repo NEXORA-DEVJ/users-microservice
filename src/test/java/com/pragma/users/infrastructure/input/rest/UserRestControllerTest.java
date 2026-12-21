@@ -167,7 +167,6 @@ class UserRestControllerTest {
     void shouldReturnCreatedWhenEmployeeRequestIsValid() throws Exception {
 
         responseDto.setRole(RoleName.EMPLOYEE.name());
-        responseDto.setRestaurantId(3L);
         when(userHandler.createEmployee(any(CreateEmployeeRequestDto.class))).thenReturn(responseDto);
 
         mockMvc.perform(post(CREATE_EMPLOYEE_URL)
@@ -175,7 +174,7 @@ class UserRestControllerTest {
                         .content(objectMapper.writeValueAsString(buildEmployeeRequest())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.role").value(RoleName.EMPLOYEE.name()))
-                .andExpect(jsonPath("$.restaurantId").value(3L));
+                .andExpect(jsonPath("$.restaurantId").doesNotExist());
     }
 
     @Test

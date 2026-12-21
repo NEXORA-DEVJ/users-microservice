@@ -25,6 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,6 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -48,6 +51,11 @@ class UserUseCaseTest {
     private static final ZoneId BOGOTA_ZONE = ZoneId.of(DomainConstants.TIME_ZONE_ID);
     private static final String RAW_PASSWORD = "SecurePassword123";
     private static final String ENCODED_PASSWORD = "$2a$10$encodedBcryptPasswordHash";
+    private static final Long RESTAURANT_ID = 3L;
+    private static final Long OWNER_ID = 8L;
+    private static final Long OTHER_USER_ID = 99L;
+    private static final Long EMPLOYEE_ID = 15L;
+
 
     @Mock
     private IUserPersistencePort userPersistencePort;
@@ -356,22 +364,27 @@ class UserUseCaseTest {
     }
 
     @Test
-    void shouldCreateEmployeeWhenAuthenticatedOwnerOwnsTheRestaurant() {
+    void shouldCreateEmployeeAndAssignItToTheRestaurantWhenOwnerOwnsIt() {
 
         User employee = buildEmployee();
         Role employeeRole = new Role(3L, RoleName.EMPLOYEE.name(), "Restaurant employee");
-        when(restaurantExternalPort.findOwnerIdByRestaurantId(3L)).thenReturn(Optional.of(8L));
-        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(8L);
+        when(restaurantExternalPort.findOwnerIdByRestaurantId(RESTAURANT_ID)).thenReturn(Optional.of(OWNER_ID));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OWNER_ID);
         when(rolePersistencePort.findByName(RoleName.EMPLOYEE.name())).thenReturn(Optional.of(employeeRole));
         when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
-        when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> {
+            User savedUser = invocation.getArgument(0);
+            savedUser.setId(EMPLOYEE_ID);
+            return savedUser;
+        });
 
-        User createdEmployee = userUseCase.createEmployee(employee);
+        User createdEmployee = userUseCase.createEmployee(employee, RESTAURANT_ID);
 
         assertEquals(RoleName.EMPLOYEE.name(), createdEmployee.getRole().getName());
         assertEquals(ENCODED_PASSWORD, createdEmployee.getPassword());
-        assertEquals(3L, createdEmployee.getRestaurantId());
-        verify(userPersistencePort, times(1)).saveUser(employee);
+        InOrder inOrder = inOrder(userPersistencePort, restaurantExternalPort);
+        inOrder.verify(userPersistencePort).saveUser(employee);
+        inOrder.verify(restaurantExternalPort).assignEmployee(RESTAURANT_ID, EMPLOYEE_ID);
     }
 
     @ParameterizedTest
@@ -380,10 +393,9 @@ class UserUseCaseTest {
     void shouldRejectEmployeeWhenRestaurantIdIsNotPositive(Long invalidRestaurantId) {
 
         User employee = buildEmployee();
-        employee.setRestaurantId(invalidRestaurantId);
 
         InvalidUserDataException exception = assertThrows(InvalidUserDataException.class,
-                () -> userUseCase.createEmployee(employee));
+                () -> userUseCase.createEmployee(employee, invalidRestaurantId));
 
         assertEquals("Restaurant id must be a positive number", exception.getMessage());
         verifyNoInteractions(restaurantExternalPort, userPersistencePort);
@@ -393,24 +405,25 @@ class UserUseCaseTest {
     void shouldRejectEmployeeWhenRestaurantDoesNotExist() {
 
         User employee = buildEmployee();
-        when(restaurantExternalPort.findOwnerIdByRestaurantId(3L)).thenReturn(Optional.empty());
+        when(restaurantExternalPort.findOwnerIdByRestaurantId(RESTAURANT_ID)).thenReturn(Optional.empty());
 
         RestaurantNotFoundException exception = assertThrows(RestaurantNotFoundException.class,
-                () -> userUseCase.createEmployee(employee));
+                () -> userUseCase.createEmployee(employee, RESTAURANT_ID));
 
         assertEquals("Restaurant with id 3 was not found", exception.getMessage());
         verify(userPersistencePort, never()).saveUser(any(User.class));
+        verify(restaurantExternalPort, never()).assignEmployee(any(Long.class), any(Long.class));
     }
 
     @Test
     void shouldRejectEmployeeWhenAuthenticatedUserDoesNotOwnTheRestaurant() {
 
         User employee = buildEmployee();
-        when(restaurantExternalPort.findOwnerIdByRestaurantId(3L)).thenReturn(Optional.of(8L));
-        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(99L);
+        when(restaurantExternalPort.findOwnerIdByRestaurantId(RESTAURANT_ID)).thenReturn(Optional.of(OWNER_ID));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OTHER_USER_ID);
 
         NotRestaurantOwnerException exception = assertThrows(NotRestaurantOwnerException.class,
-                () -> userUseCase.createEmployee(employee));
+                () -> userUseCase.createEmployee(employee, RESTAURANT_ID));
 
         assertEquals(DomainMessages.NOT_RESTAURANT_OWNER, exception.getMessage());
         verifyNoInteractions(userPersistencePort);
@@ -420,29 +433,49 @@ class UserUseCaseTest {
     void shouldNotSaveEmployeeWhenFoodCourtServiceFails() {
 
         User employee = buildEmployee();
-        when(restaurantExternalPort.findOwnerIdByRestaurantId(3L))
+        when(restaurantExternalPort.findOwnerIdByRestaurantId(RESTAURANT_ID))
                 .thenThrow(new ExternalServiceException("Error communicating with food court service"));
 
-        assertThrows(ExternalServiceException.class, () -> userUseCase.createEmployee(employee));
+        assertThrows(ExternalServiceException.class, () -> userUseCase.createEmployee(employee, RESTAURANT_ID));
         verifyNoInteractions(userPersistencePort);
+    }
+
+    @Test
+    void shouldPropagateFailureWhenEmployeeCannotBeAssignedToTheRestaurant() {
+
+        User employee = buildEmployee();
+        Role employeeRole = new Role(3L, RoleName.EMPLOYEE.name(), "Restaurant employee");
+        when(restaurantExternalPort.findOwnerIdByRestaurantId(RESTAURANT_ID)).thenReturn(Optional.of(OWNER_ID));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OWNER_ID);
+        when(rolePersistencePort.findByName(RoleName.EMPLOYEE.name())).thenReturn(Optional.of(employeeRole));
+        when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> {
+            User savedUser = invocation.getArgument(0);
+            savedUser.setId(EMPLOYEE_ID);
+            return savedUser;
+        });
+        doThrow(new ExternalServiceException("Error communicating with food court service"))
+                .when(restaurantExternalPort).assignEmployee(RESTAURANT_ID, EMPLOYEE_ID);
+
+        assertThrows(ExternalServiceException.class, () -> userUseCase.createEmployee(employee, RESTAURANT_ID));
     }
 
     @Test
     void shouldRejectEmployeeWhenEmailAlreadyExists() {
 
         User employee = buildEmployee();
-        when(restaurantExternalPort.findOwnerIdByRestaurantId(3L)).thenReturn(Optional.of(8L));
-        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(8L);
+        when(restaurantExternalPort.findOwnerIdByRestaurantId(RESTAURANT_ID)).thenReturn(Optional.of(OWNER_ID));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OWNER_ID);
         when(userPersistencePort.existsByEmail(employee.getEmail())).thenReturn(true);
 
-        assertThrows(UserAlreadyExistsException.class, () -> userUseCase.createEmployee(employee));
+        assertThrows(UserAlreadyExistsException.class, () -> userUseCase.createEmployee(employee, RESTAURANT_ID));
         verify(userPersistencePort, never()).saveUser(any(User.class));
+        verify(restaurantExternalPort, never()).assignEmployee(any(Long.class), any(Long.class));
     }
 
     private User buildEmployee() {
 
         validUser.setBirthDate(null);
-        validUser.setRestaurantId(3L);
         return validUser;
     }
 }
