@@ -315,23 +315,42 @@ class UserUseCaseTest {
     }
 
     @Test
-    void shouldThrowInvalidUserDataExceptionWhenPasswordExceedsMaxBytes() {
-        validUser.setPassword("a".repeat(DomainConstants.MAX_PASSWORD_BYTES + 1));
+    void shouldThrowInvalidUserDataExceptionWhenPasswordExceedsMaxLength() {
+        validUser.setPassword("a".repeat(DomainConstants.MAX_PASSWORD_LENGTH + 1));
 
         InvalidUserDataException exception = assertThrows(
                 InvalidUserDataException.class,
                 () -> userUseCase.createOwner(validUser)
         );
 
-        assertEquals("Password must have at most 72 bytes", exception.getMessage());
+        assertEquals("Password must have at most 64 characters", exception.getMessage());
         verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
     }
 
     @Test
-    void shouldThrowInvalidUserDataExceptionWhenPasswordWithAccentsExceedsMaxBytes() {
-        validUser.setPassword("á".repeat(37));
+    void shouldCreateOwnerWhenPasswordHasExactlyMaxLength() {
+        validUser.setPassword("a".repeat(DomainConstants.MAX_PASSWORD_LENGTH));
+        when(rolePersistencePort.findByName(RoleName.OWNER.name())).thenReturn(Optional.of(ownerRole));
+        when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertThrows(InvalidUserDataException.class, () -> userUseCase.createOwner(validUser));
+        User createdOwner = userUseCase.createOwner(validUser);
+
+        assertNotNull(createdOwner);
+        verify(passwordEncoderPort, times(1)).encode("a".repeat(DomainConstants.MAX_PASSWORD_LENGTH));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Contraseña123", "Clave\u00e1123", "Pass\uD83D\uDE00word", "Tab\tPassword"})
+    void shouldThrowInvalidUserDataExceptionWhenPasswordHasNotAllowedCharacters(String invalidPassword) {
+        validUser.setPassword(invalidPassword);
+
+        InvalidUserDataException exception = assertThrows(
+                InvalidUserDataException.class,
+                () -> userUseCase.createOwner(validUser)
+        );
+
+        assertEquals("Password can only contain letters without accents, numbers and standard symbols",
+                exception.getMessage());
         verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
     }
 
