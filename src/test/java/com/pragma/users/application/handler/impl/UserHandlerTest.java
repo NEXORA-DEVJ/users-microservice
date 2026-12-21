@@ -124,13 +124,14 @@ class UserHandlerTest {
     void shouldOrchestrateEmployeeCreationSuccessfully() {
 
         CreateEmployeeRequestDto employeeRequestDto = new CreateEmployeeRequestDto();
+        employeeRequestDto.setRestaurantId(3L);
         when(userRequestMapper.toUser(employeeRequestDto)).thenReturn(mappedUser);
-        when(userServicePort.createEmployee(mappedUser)).thenReturn(createdUser);
+        when(userServicePort.createEmployee(mappedUser, 3L)).thenReturn(createdUser);
         when(userResponseMapper.toResponseDto(createdUser)).thenReturn(expectedResponseDto);
 
         UserResponseDto actualResponse = userHandler.createEmployee(employeeRequestDto);
 
         assertEquals(expectedResponseDto, actualResponse);
-        verify(userServicePort, times(1)).createEmployee(mappedUser);
+        verify(userServicePort, times(1)).createEmployee(mappedUser, 3L);
     }
 }

@@ -6,7 +6,7 @@ public interface IUserServicePort {
 
     User createOwner(User user);
 
-    User createEmployee(User user);
+    User createEmployee(User user, Long restaurantId);
 
     User findUserById(Long id);
 }

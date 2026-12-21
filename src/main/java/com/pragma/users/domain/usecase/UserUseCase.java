@@ -56,13 +56,17 @@ public class UserUseCase implements IUserServicePort {
     }
 
     @Override
-    public User createEmployee(User user) {
+    public User createEmployee(User user, Long restaurantId) {
 
-        validateEmployeeFields(user);
-        validateRestaurantOwnership(user.getRestaurantId());
+        validatePersonalFields(user);
+        validatePositiveId(restaurantId, ResourceName.RESTAURANT);
+        validateRestaurantOwnership(restaurantId);
         validateUserUniqueness(user);
 
-        return registerWithRole(user, RoleName.EMPLOYEE);
+        User createdEmployee = registerWithRole(user, RoleName.EMPLOYEE);
+        restaurantExternalPort.assignEmployee(restaurantId, createdEmployee.getId());
+
+        return createdEmployee;
     }
 
     @Override
@@ -78,12 +82,6 @@ public class UserUseCase implements IUserServicePort {
 
         validatePersonalFields(user);
         validateBirthDate(user.getBirthDate());
-    }
-
-    private void validateEmployeeFields(User user) {
-
-        validatePersonalFields(user);
-        validatePositiveId(user.getRestaurantId(), ResourceName.RESTAURANT);
     }
 
     private void validatePersonalFields(User user) {

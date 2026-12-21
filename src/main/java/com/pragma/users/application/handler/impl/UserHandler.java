@@ -33,7 +33,7 @@ public class UserHandler implements IUserHandler {
     public UserResponseDto createEmployee(CreateEmployeeRequestDto createEmployeeRequestDto){
 
         User user = userRequestMapper.toUser(createEmployeeRequestDto);
-        User createdEmployee = userServicePort.createEmployee(user);
+        User createdEmployee = userServicePort.createEmployee(user, createEmployeeRequestDto.getRestaurantId());
         return userResponseMapper.toResponseDto(createdEmployee);
     }
 
