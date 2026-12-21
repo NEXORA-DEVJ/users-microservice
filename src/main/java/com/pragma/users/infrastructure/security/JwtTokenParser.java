@@ -19,6 +19,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class JwtTokenParser {
 
+    private static final String REJECTED_TOKEN_LOG_MESSAGE = "Rejected JWT: {}";
+
     private final SecretKey jwtSigningKey;
 
     public Optional<Authentication> parse(String token) {
@@ -32,7 +34,7 @@ public class JwtTokenParser {
 
             return Optional.of(toAuthentication(claims));
         } catch (JwtException | IllegalArgumentException exception) {
-            log.debug("Rejected JWT: {}", exception.getMessage());
+            log.debug(REJECTED_TOKEN_LOG_MESSAGE, exception.getMessage());
             return Optional.empty();
         }
     }

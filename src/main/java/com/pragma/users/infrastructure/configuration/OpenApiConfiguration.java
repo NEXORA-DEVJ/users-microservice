@@ -8,12 +8,16 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfiguration {
 
+    private static final String API_TITLE = "Users Microservice API";
+    private static final String API_VERSION = "1.0.0";
+    private static final String API_DESCRIPTION = "REST API for managing Food Court users, roles and authentication";
+
     @Bean
     public OpenAPI usersOpenApi(){
 
         return new OpenAPI().info(new Info()
-                .title("Users Microservice API")
-                .version("1.0.0")
-                .description("REST API for managing Food Court users, roles and authentication"));
+                .title(API_TITLE)
+                .version(API_VERSION)
+                .description(API_DESCRIPTION));
     }
 }

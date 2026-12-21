@@ -64,7 +64,7 @@ public class UserRestController {
             @ApiResponse(responseCode = "400", description = "Invalid user id"),
             @ApiResponse(responseCode = "404", description = "User not found")
     })
-    @GetMapping("/{id}")
+    @GetMapping(ApiPaths.ID_SEGMENT)
     public ResponseEntity<UserResponseDto> findUserById(@PathVariable Long id) {
 
         return ResponseEntity.ok(userHandler.findUserById(id));
