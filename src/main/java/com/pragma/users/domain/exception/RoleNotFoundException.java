@@ -1,6 +1,6 @@
 package com.pragma.users.domain.exception;
 
-public class RoleNotFoundException extends RuntimeException {
+public class RoleNotFoundException extends ResourceNotFoundException {
 
     public RoleNotFoundException(String message) {
         super(message);

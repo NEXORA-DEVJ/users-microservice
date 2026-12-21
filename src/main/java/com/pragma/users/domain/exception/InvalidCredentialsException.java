@@ -1,9 +1,8 @@
 package com.pragma.users.domain.exception;
 
-public class InvalidCredentialsException extends RuntimeException{
+public class InvalidCredentialsException extends DomainException {
 
-    public InvalidCredentialsException(String message){
-
+    public InvalidCredentialsException(String message) {
         super(message);
     }
 }

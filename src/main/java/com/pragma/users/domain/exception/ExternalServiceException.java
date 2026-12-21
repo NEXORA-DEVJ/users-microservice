@@ -1,9 +1,8 @@
 package com.pragma.users.domain.exception;
 
-public class ExternalServiceException extends RuntimeException {
+public class ExternalServiceException extends DomainException {
 
-    public ExternalServiceException(String message){
-
+    public ExternalServiceException(String message) {
         super(message);
     }
 }
