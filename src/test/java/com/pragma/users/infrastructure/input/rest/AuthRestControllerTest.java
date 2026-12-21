@@ -4,7 +4,7 @@ import com.pragma.users.application.dto.request.LoginRequestDto;
 import com.pragma.users.application.dto.response.LoginResponseDto;
 import com.pragma.users.application.handler.IAuthHandler;
 import com.pragma.users.domain.exception.InvalidCredentialsException;
-import com.pragma.users.domain.util.DomainConstants;
+import com.pragma.users.domain.util.DomainMessages;
 import com.pragma.users.infrastructure.exceptionhandler.ControllerAdvisor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,13 +68,13 @@ class AuthRestControllerTest {
     void shouldReturnUnauthorizedWhenCredentialsAreInvalid() throws Exception {
 
         when(authHandler.login(any(LoginRequestDto.class)))
-                .thenThrow(new InvalidCredentialsException(DomainConstants.INVALID_CREDENTIALS_MESSAGE));
+                .thenThrow(new InvalidCredentialsException(DomainMessages.INVALID_CREDENTIALS));
 
         mockMvc.perform(post(LOGIN_URL)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(buildRequest(EMAIL, WRONG_PASSWORD))))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value(DomainConstants.INVALID_CREDENTIALS_MESSAGE));
+                .andExpect(jsonPath("$.message").value(DomainMessages.INVALID_CREDENTIALS));
     }
 
     @Test
