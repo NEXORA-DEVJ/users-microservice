@@ -18,7 +18,6 @@ import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
 import com.pragma.users.domain.util.DomainConstants;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneId;
@@ -102,7 +101,7 @@ public class UserUseCase implements IUserServicePort {
         validatePhone(user.getPhone());
         validateEmail(user.getEmail());
         validateRequiredText(user.getPassword(), "Password is required");
-        validatePasswordLength(user.getPassword());
+        validatePassword(user.getPassword());
     }
 
     private void validateRestaurantId(Long restaurantId) {
@@ -220,11 +219,13 @@ public class UserUseCase implements IUserServicePort {
         }
     }
 
-    private void validatePasswordLength(String password){
+    private void validatePassword(String password){
 
-        if (password.getBytes(StandardCharsets.UTF_8).length > DomainConstants.MAX_PASSWORD_BYTES){
+        validateMaxLength(password, DomainConstants.MAX_PASSWORD_LENGTH, "Password");
 
-            throw new InvalidUserDataException("Password must have at most " + DomainConstants.MAX_PASSWORD_BYTES + " bytes");
+        if (!password.matches(DomainConstants.PASSWORD_REGEX)){
+
+            throw new InvalidUserDataException("Password can only contain letters without accents, numbers and standard symbols");
         }
     }
 }
