@@ -17,6 +17,9 @@ import com.pragma.users.domain.spi.IRestaurantExternalPort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
 import com.pragma.users.domain.util.DomainConstants;
+import com.pragma.users.domain.util.DomainMessages;
+import com.pragma.users.domain.util.FieldName;
+import com.pragma.users.domain.util.ResourceName;
 
 import java.time.LocalDate;
 import java.time.Period;
@@ -65,13 +68,10 @@ public class UserUseCase implements IUserServicePort {
     @Override
     public User findUserById(Long id){
 
-        if (id == null || id <= 0){
-
-            throw new InvalidUserDataException("User id must be a positive number");
-        }
+        validatePositiveId(id, ResourceName.USER);
 
         return userPersistencePort.findById(id)
-                .orElseThrow(() -> new UserNotFoundException("User with id " + id + " was not found"));
+                .orElseThrow(() -> new UserNotFoundException(DomainMessages.notFoundById(ResourceName.USER, id)));
     }
 
     private void validateOwnerFields(User user) {
@@ -83,50 +83,50 @@ public class UserUseCase implements IUserServicePort {
     private void validateEmployeeFields(User user) {
 
         validatePersonalFields(user);
-        validateRestaurantId(user.getRestaurantId());
+        validatePositiveId(user.getRestaurantId(), ResourceName.RESTAURANT);
     }
 
     private void validatePersonalFields(User user) {
 
         if (user == null){
 
-            throw new InvalidUserDataException("User data must not be null");
+            throw new InvalidUserDataException(DomainMessages.nullData(ResourceName.USER));
         }
 
-        validateRequiredText(user.getFirstName(), "First name is required");
-        validateMaxLength(user.getFirstName(), DomainConstants.MAX_NAME_LENGTH, "First name");
-        validateRequiredText(user.getLastName(), "Last name is required");
-        validateMaxLength(user.getLastName(), DomainConstants.MAX_NAME_LENGTH, "Last name");
+        validateRequiredText(user.getFirstName(), FieldName.FIRST_NAME);
+        validateMaxLength(user.getFirstName(), DomainConstants.MAX_NAME_LENGTH, FieldName.FIRST_NAME);
+        validateRequiredText(user.getLastName(), FieldName.LAST_NAME);
+        validateMaxLength(user.getLastName(), DomainConstants.MAX_NAME_LENGTH, FieldName.LAST_NAME);
         validateDocumentNumber(user.getDocumentNumber());
         validatePhone(user.getPhone());
         validateEmail(user.getEmail());
-        validateRequiredText(user.getPassword(), "Password is required");
         validatePassword(user.getPassword());
     }
 
-    private void validateRestaurantId(Long restaurantId) {
+    private void validatePositiveId(Long id, ResourceName resource) {
 
-        if (restaurantId == null || restaurantId <= 0){
+        if (id == null || id <= 0){
 
-            throw new InvalidUserDataException("Restaurant id must be a positive number");
+            throw new InvalidUserDataException(DomainMessages.invalidId(resource));
         }
     }
 
     private void validateRestaurantOwnership(Long restaurantId) {
 
         Long ownerId = restaurantExternalPort.findOwnerIdByRestaurantId(restaurantId)
-                .orElseThrow(() -> new RestaurantNotFoundException("Restaurant with id " + restaurantId + " was not found"));
+                .orElseThrow(() -> new RestaurantNotFoundException(
+                        DomainMessages.notFoundById(ResourceName.RESTAURANT, restaurantId)));
 
         if (!authenticatedUserPort.getAuthenticatedUserId().equals(ownerId)) {
 
-            throw new NotRestaurantOwnerException(DomainConstants.NOT_RESTAURANT_OWNER_MESSAGE);
+            throw new NotRestaurantOwnerException(DomainMessages.NOT_RESTAURANT_OWNER);
         }
     }
 
     private User registerWithRole(User user, RoleName roleName) {
 
         Role role = rolePersistencePort.findByName(roleName.name())
-                .orElseThrow(() -> new RoleNotFoundException("Role " + roleName.name() + " was not found"));
+                .orElseThrow(() -> new RoleNotFoundException(DomainMessages.roleNotFound(roleName.name())));
 
         user.setRole(role);
         user.setPassword(passwordEncoderPort.encode(user.getPassword()));
@@ -134,34 +134,34 @@ public class UserUseCase implements IUserServicePort {
         return userPersistencePort.saveUser(user);
     }
 
-    private void validateRequiredText(String value, String errorMessage) {
+    private void validateRequiredText(String value, FieldName field) {
 
         if (value == null || value.isBlank()){
 
-            throw new InvalidUserDataException(errorMessage);
+            throw new InvalidUserDataException(DomainMessages.requiredField(field));
         }
     }
 
     private void validateDocumentNumber(String documentNumber) {
 
-        validateRequiredText(documentNumber, "Document is required");
-        validateMaxLength(documentNumber, DomainConstants.MAX_DOCUMENT_LENGTH, "Document");
+        validateRequiredText(documentNumber, FieldName.DOCUMENT_NUMBER);
+        validateMaxLength(documentNumber, DomainConstants.MAX_DOCUMENT_LENGTH, FieldName.DOCUMENT_NUMBER);
 
         if (!documentNumber.matches(DomainConstants.NUMERIC_REGEX)){
 
-            throw new InvalidUserDataException("Document number must contain only digits");
+            throw new InvalidUserDataException(DomainMessages.onlyDigits(FieldName.DOCUMENT_NUMBER));
         }
     }
 
     private void validatePhone(String phone) {
 
-        validateRequiredText(phone, "Phone is required");
+        validateRequiredText(phone, FieldName.PHONE);
         boolean isInvalidLength = phone.length() > DomainConstants.MAX_PHONE_LENGTH;
         boolean isInvalidFormat = !phone.matches(DomainConstants.PHONE_REGEX);
 
         if (isInvalidLength || isInvalidFormat){
 
-            throw new InvalidUserDataException("Phone must have at most 13 characters, digits only and optional leading '+'");
+            throw new InvalidUserDataException(DomainMessages.invalidPhone(DomainConstants.MAX_PHONE_LENGTH));
         }
     }
 
@@ -169,32 +169,43 @@ public class UserUseCase implements IUserServicePort {
 
         if (birthDate == null){
 
-            throw new InvalidUserDataException("Birth date is required");
+            throw new InvalidUserDataException(DomainMessages.requiredField(FieldName.BIRTH_DATE));
         }
 
         LocalDate currentDate = LocalDate.now(ZoneId.of(DomainConstants.TIME_ZONE_ID));
 
         if (birthDate.isAfter(currentDate)) {
 
-            throw new InvalidUserDataException("Birth date cannot be in the future");
+            throw new InvalidUserDataException(DomainMessages.BIRTH_DATE_IN_FUTURE);
         }
 
         int age = Period.between(birthDate, currentDate).getYears();
 
         if (age < DomainConstants.LEGAL_AGE_YEARS){
 
-            throw new UnderageUserException("Owner must be at least 18 years old");
+            throw new UnderageUserException(DomainMessages.underage(DomainConstants.LEGAL_AGE_YEARS));
         }
     }
 
     private void validateEmail(String email) {
 
-        validateRequiredText(email, "Email is required");
-        validateMaxLength(email, DomainConstants.MAX_EMAIL_LENGTH, "Email");
+        validateRequiredText(email, FieldName.EMAIL);
+        validateMaxLength(email, DomainConstants.MAX_EMAIL_LENGTH, FieldName.EMAIL);
 
         if (!email.matches(DomainConstants.EMAIL_REGEX)) {
 
-            throw new InvalidUserDataException("Email format is invalid");
+            throw new InvalidUserDataException(DomainMessages.EMAIL_INVALID_FORMAT);
+        }
+    }
+
+    private void validatePassword(String password){
+
+        validateRequiredText(password, FieldName.PASSWORD);
+        validateMaxLength(password, DomainConstants.MAX_PASSWORD_LENGTH, FieldName.PASSWORD);
+
+        if (!password.matches(DomainConstants.PASSWORD_REGEX)){
+
+            throw new InvalidUserDataException(DomainMessages.PASSWORD_INVALID_CHARACTERS);
         }
     }
 
@@ -202,30 +213,20 @@ public class UserUseCase implements IUserServicePort {
 
         if (userPersistencePort.existsByEmail(user.getEmail())) {
 
-            throw new UserAlreadyExistsException("A user with this email already exists");
+            throw new UserAlreadyExistsException(DomainMessages.EMAIL_ALREADY_EXISTS);
         }
 
         if (userPersistencePort.existsByDocumentNumber(user.getDocumentNumber())) {
 
-            throw new UserAlreadyExistsException("A user with this document number already exists");
+            throw new UserAlreadyExistsException(DomainMessages.DOCUMENT_NUMBER_ALREADY_EXISTS);
         }
     }
 
-    private void validateMaxLength(String value, int maxLength, String fieldName){
+    private void validateMaxLength(String value, int maxLength, FieldName field){
 
         if (value.length() > maxLength){
 
-            throw new InvalidUserDataException(fieldName + " must have at most " + maxLength + " characters");
-        }
-    }
-
-    private void validatePassword(String password){
-
-        validateMaxLength(password, DomainConstants.MAX_PASSWORD_LENGTH, "Password");
-
-        if (!password.matches(DomainConstants.PASSWORD_REGEX)){
-
-            throw new InvalidUserDataException("Password can only contain letters without accents, numbers and standard symbols");
+            throw new InvalidUserDataException(DomainMessages.maxLengthExceeded(field, maxLength));
         }
     }
 }

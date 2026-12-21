@@ -6,7 +6,7 @@ import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
 import com.pragma.users.domain.spi.ITokenProviderPort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
-import com.pragma.users.domain.util.DomainConstants;
+import com.pragma.users.domain.util.DomainMessages;
 
 public class AuthUseCase implements IAuthServicePort {
 
@@ -26,12 +26,12 @@ public class AuthUseCase implements IAuthServicePort {
     public String login(String email, String password) {
 
         if (isBlank(email) || isBlank(password)) {
-            throw new InvalidCredentialsException(DomainConstants.INVALID_CREDENTIALS_MESSAGE);
+            throw new InvalidCredentialsException(DomainMessages.INVALID_CREDENTIALS);
         }
 
         User user = userPersistencePort.findByEmail(email)
                 .filter(foundUser -> passwordEncoderPort.matches(password, foundUser.getPassword()))
-                .orElseThrow(() -> new InvalidCredentialsException(DomainConstants.INVALID_CREDENTIALS_MESSAGE));
+                .orElseThrow(() -> new InvalidCredentialsException(DomainMessages.INVALID_CREDENTIALS));
 
         return tokenProviderPort.generateToken(user);
     }

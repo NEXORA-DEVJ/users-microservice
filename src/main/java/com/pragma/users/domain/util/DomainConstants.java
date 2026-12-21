@@ -13,8 +13,6 @@ public final class DomainConstants {
     public static final int MAX_EMAIL_LENGTH = 150;
     public static final int MAX_PASSWORD_LENGTH = 64;
     public static final String PASSWORD_REGEX = "^[\\x20-\\x7E]+$";
-    public static final String NOT_RESTAURANT_OWNER_MESSAGE = "Only the owner of the restaurant can create its employees";
-    public static final String INVALID_CREDENTIALS_MESSAGE = "Credenciales inválidas";
 
     private DomainConstants(){
         throw new IllegalStateException("Utility class");

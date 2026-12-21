@@ -15,6 +15,12 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RestaurantFeignAdapter implements IRestaurantExternalPort {
 
+    private static final String RESTAURANT_NOT_FOUND_LOG_MESSAGE =
+            "Restaurant with id {} was not found in food court microservice";
+    private static final String COMMUNICATION_ERROR_LOG_MESSAGE =
+            "Error communicating with food court microservice for restaurant id {}";
+    private static final String FOOD_COURT_SERVICE_UNAVAILABLE_MESSAGE = "Error communicating with food court service";
+
     private final IRestaurantFeignClient restaurantFeignClient;
 
     @Override
@@ -28,14 +34,14 @@ public class RestaurantFeignAdapter implements IRestaurantExternalPort {
 
         } catch (FeignException.NotFound exception) {
 
-            log.warn("Restaurant with id {} was not found in food court microservice", restaurantId, exception);
+            log.warn(RESTAURANT_NOT_FOUND_LOG_MESSAGE, restaurantId, exception);
 
             return Optional.empty();
 
         } catch (FeignException exception) {
 
-            log.error("Error communicating with food court microservice for restaurant id {}", restaurantId, exception);
-            throw new ExternalServiceException("Error communicating with food court service");
+            log.error(COMMUNICATION_ERROR_LOG_MESSAGE, restaurantId, exception);
+            throw new ExternalServiceException(FOOD_COURT_SERVICE_UNAVAILABLE_MESSAGE);
         }
     }
 }

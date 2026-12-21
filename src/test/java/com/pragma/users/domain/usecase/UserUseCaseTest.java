@@ -17,6 +17,7 @@ import com.pragma.users.domain.spi.IRestaurantExternalPort;
 import com.pragma.users.domain.spi.IRolePersistencePort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
 import com.pragma.users.domain.util.DomainConstants;
+import com.pragma.users.domain.util.DomainMessages;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -411,7 +412,7 @@ class UserUseCaseTest {
         NotRestaurantOwnerException exception = assertThrows(NotRestaurantOwnerException.class,
                 () -> userUseCase.createEmployee(employee));
 
-        assertEquals(DomainConstants.NOT_RESTAURANT_OWNER_MESSAGE, exception.getMessage());
+        assertEquals(DomainMessages.NOT_RESTAURANT_OWNER, exception.getMessage());
         verifyNoInteractions(userPersistencePort);
     }
 

@@ -5,7 +5,7 @@ import com.pragma.users.domain.model.User;
 import com.pragma.users.domain.spi.IPasswordEncoderPort;
 import com.pragma.users.domain.spi.ITokenProviderPort;
 import com.pragma.users.domain.spi.IUserPersistencePort;
-import com.pragma.users.domain.util.DomainConstants;
+import com.pragma.users.domain.util.DomainMessages;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,7 +68,7 @@ class AuthUseCaseTest {
                 InvalidCredentialsException.class,
                 () -> authUseCase.login(EMAIL, RAW_PASSWORD));
 
-        assertEquals(DomainConstants.INVALID_CREDENTIALS_MESSAGE, exception.getMessage());
+        assertEquals(DomainMessages.INVALID_CREDENTIALS, exception.getMessage());
         verify(passwordEncoderPort, never()).matches(anyString(), anyString());
         verify(tokenProviderPort, never()).generateToken(any());
     }
@@ -83,7 +83,7 @@ class AuthUseCaseTest {
                 InvalidCredentialsException.class,
                 () -> authUseCase.login(EMAIL, RAW_PASSWORD));
 
-        assertEquals(DomainConstants.INVALID_CREDENTIALS_MESSAGE, exception.getMessage());
+        assertEquals(DomainMessages.INVALID_CREDENTIALS, exception.getMessage());
         verify(tokenProviderPort, never()).generateToken(any());
     }
 
