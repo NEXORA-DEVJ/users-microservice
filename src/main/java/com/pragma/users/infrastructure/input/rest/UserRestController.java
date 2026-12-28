@@ -1,5 +1,6 @@
 package com.pragma.users.infrastructure.input.rest;
 
+import com.pragma.users.application.dto.request.CreateClientRequestDto;
 import com.pragma.users.application.dto.request.CreateEmployeeRequestDto;
 import com.pragma.users.application.dto.request.CreateOwnerRequestDto;
 import com.pragma.users.application.dto.response.UserResponseDto;
@@ -56,6 +57,20 @@ public class UserRestController {
     ) {
         UserResponseDto createdEmployee = userHandler.createEmployee(createEmployeeRequestDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdEmployee);
+    }
+
+    @Operation(summary = "Register a new client account (no authentication required)")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Client created successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "409", description = "User with email or document already exists")
+    })
+    @PostMapping(ApiPaths.CLIENT_SEGMENT)
+    public ResponseEntity<UserResponseDto> createClient(
+            @Valid @RequestBody CreateClientRequestDto createClientRequestDto
+    ) {
+        UserResponseDto createdClient = userHandler.createClient(createClientRequestDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdClient);
     }
 
     @Operation(summary = "Find a user by id")

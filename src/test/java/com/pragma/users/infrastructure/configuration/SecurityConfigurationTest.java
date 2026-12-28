@@ -26,6 +26,7 @@ class SecurityConfigurationTest {
     private static final String LOGIN_URL = "/api/v1/auth/login";
     private static final String CREATE_OWNER_URL = "/api/v1/users/owner";
     private static final String CREATE_EMPLOYEE_URL = "/api/v1/users/employee";
+    private static final String CREATE_CLIENT_URL = "/api/v1/users/client";
     private static final String FIND_USER_URL = "/api/v1/users/{id}";
     private static final String LOGIN_BODY_TEMPLATE = "{\"email\":\"%s\",\"password\":\"%s\"}";
     private static final String EMPTY_BODY = "{}";
@@ -128,6 +129,34 @@ class SecurityConfigurationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(EMPTY_BODY))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldLetAnyoneReachCreateClientEndpointWithoutToken() throws Exception {
+
+        mockMvc.perform(post(CREATE_CLIENT_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldIgnoreInvalidTokenOnCreateClientEndpoint() throws Exception {
+
+        mockMvc.perform(post(CREATE_CLIENT_URL)
+                        .header(HttpHeaders.AUTHORIZATION, SecurityConstants.BEARER_PREFIX + INVALID_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldStillRequireTokenForOtherUserEndpoints() throws Exception {
+
+        mockMvc.perform(post(CREATE_EMPLOYEE_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isUnauthorized());
     }
 
     private String bearerTokenFor(RoleName roleName) {

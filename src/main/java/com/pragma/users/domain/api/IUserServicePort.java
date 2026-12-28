@@ -8,5 +8,7 @@ public interface IUserServicePort {
 
     User createEmployee(User user, Long restaurantId);
 
+    User createClient(User user);
+
     User findUserById(Long id);
 }
