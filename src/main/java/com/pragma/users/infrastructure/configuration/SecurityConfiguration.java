@@ -41,6 +41,7 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, ApiPaths.LOGIN).permitAll()
+                        .requestMatchers(HttpMethod.POST, ApiPaths.CREATE_CLIENT).permitAll()
                         .requestMatchers(DOCUMENTATION_PATHS).permitAll()
                         .requestMatchers(ERROR_PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, ApiPaths.CREATE_OWNER).hasRole(RoleName.ADMIN.name())

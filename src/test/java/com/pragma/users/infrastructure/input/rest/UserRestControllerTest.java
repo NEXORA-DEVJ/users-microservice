@@ -1,5 +1,6 @@
 package com.pragma.users.infrastructure.input.rest;
 
+import com.pragma.users.application.dto.request.CreateClientRequestDto;
 import com.pragma.users.application.dto.request.CreateEmployeeRequestDto;
 import com.pragma.users.application.dto.request.CreateOwnerRequestDto;
 import com.pragma.users.application.dto.response.UserResponseDto;
@@ -40,6 +41,7 @@ class UserRestControllerTest {
     private static final String CREATE_OWNER_URL = "/api/v1/users/owner";
     private static final String GET_USER_BY_ID_URL = "/api/v1/users/{id}";
     private static final String CREATE_EMPLOYEE_URL = "/api/v1/users/employee";
+    private static final String CREATE_CLIENT_URL = "/api/v1/users/client";
 
     @Mock
     private IUserHandler userHandler;
@@ -208,6 +210,65 @@ class UserRestControllerTest {
     void shouldReturnServiceUnavailableWhenFoodCourtServiceFails() throws Exception {
 
         assertEmployeeCreationFails(new ExternalServiceException("food court down"), 503);
+    }
+
+    @Test
+    void shouldReturnCreatedWhenClientRequestIsValid() throws Exception {
+
+        responseDto.setRole(RoleName.CLIENT.name());
+        responseDto.setBirthDate(null);
+        when(userHandler.createClient(any(CreateClientRequestDto.class))).thenReturn(responseDto);
+
+        mockMvc.perform(post(CREATE_CLIENT_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(buildClientRequest())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.role").value(RoleName.CLIENT.name()))
+                .andExpect(jsonPath("$.password").doesNotExist());
+
+        verify(userHandler, times(1)).createClient(any(CreateClientRequestDto.class));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenClientEmailIsMissing() throws Exception {
+
+        CreateClientRequestDto clientRequest = buildClientRequest();
+        clientRequest.setEmail(null);
+
+        mockMvc.perform(post(CREATE_CLIENT_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(clientRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("email: Email is required"));
+
+        verifyNoInteractions(userHandler);
+    }
+
+    @Test
+    void shouldReturnConflictWhenClientDocumentAlreadyExists() throws Exception {
+
+        when(userHandler.createClient(any(CreateClientRequestDto.class)))
+                .thenThrow(new UserAlreadyExistsException("A user with this document number already exists"));
+
+        mockMvc.perform(post(CREATE_CLIENT_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(buildClientRequest())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.statusCode").value(409))
+                .andExpect(jsonPath("$.message").value("A user with this document number already exists"));
+    }
+
+    private CreateClientRequestDto buildClientRequest() {
+
+        CreateClientRequestDto clientRequest = new CreateClientRequestDto();
+        clientRequest.setFirstName("Laura");
+        clientRequest.setLastName("Martinez");
+        clientRequest.setDocumentNumber("1094555666");
+        clientRequest.setPhone("+573005556677");
+        clientRequest.setEmail("laura@example.com");
+        clientRequest.setPassword("SecurePass123!");
+        return clientRequest;
     }
 
     private void assertEmployeeCreationFails(RuntimeException failure, int expectedStatus) throws Exception {
