@@ -1,5 +1,6 @@
 package com.pragma.users.application.handler.impl;
 
+import com.pragma.users.application.dto.request.CreateClientRequestDto;
 import com.pragma.users.application.dto.request.CreateEmployeeRequestDto;
 import com.pragma.users.application.dto.request.CreateOwnerRequestDto;
 import com.pragma.users.application.dto.response.UserResponseDto;
@@ -133,5 +134,20 @@ class UserHandlerTest {
 
         assertEquals(expectedResponseDto, actualResponse);
         verify(userServicePort, times(1)).createEmployee(mappedUser, 3L);
+    }
+
+    @Test
+    void shouldOrchestrateClientCreationSuccessfully() {
+
+        CreateClientRequestDto clientRequestDto = new CreateClientRequestDto();
+        when(userRequestMapper.toUser(clientRequestDto)).thenReturn(mappedUser);
+        when(userServicePort.createClient(mappedUser)).thenReturn(createdUser);
+        when(userResponseMapper.toResponseDto(createdUser)).thenReturn(expectedResponseDto);
+
+        UserResponseDto actualResponse = userHandler.createClient(clientRequestDto);
+
+        assertEquals(expectedResponseDto, actualResponse);
+        verify(userRequestMapper, times(1)).toUser(clientRequestDto);
+        verify(userServicePort, times(1)).createClient(mappedUser);
     }
 }
