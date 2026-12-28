@@ -70,6 +70,15 @@ public class UserUseCase implements IUserServicePort {
     }
 
     @Override
+    public User createClient(User user) {
+
+        validatePersonalFields(user);
+        validateUserUniqueness(user);
+
+        return registerWithRole(user, RoleName.CLIENT);
+    }
+
+    @Override
     public User findUserById(Long id){
 
         validatePositiveId(id, ResourceName.USER);

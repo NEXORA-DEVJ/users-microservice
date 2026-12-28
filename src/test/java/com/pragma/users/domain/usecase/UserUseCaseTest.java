@@ -473,6 +473,113 @@ class UserUseCaseTest {
         verify(restaurantExternalPort, never()).assignEmployee(any(Long.class), any(Long.class));
     }
 
+    @Test
+    void shouldCreateClientWithClientRoleAndEncodedPassword() {
+
+        User client = buildClient();
+        Role clientRole = new Role(4L, RoleName.CLIENT.name(), "Food court client");
+        when(userPersistencePort.existsByEmail(client.getEmail())).thenReturn(false);
+        when(userPersistencePort.existsByDocumentNumber(client.getDocumentNumber())).thenReturn(false);
+        when(rolePersistencePort.findByName(RoleName.CLIENT.name())).thenReturn(Optional.of(clientRole));
+        when(passwordEncoderPort.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(userPersistencePort.saveUser(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User createdClient = userUseCase.createClient(client);
+
+        assertEquals(RoleName.CLIENT.name(), createdClient.getRole().getName());
+        assertEquals(ENCODED_PASSWORD, createdClient.getPassword());
+        verify(userPersistencePort, times(1)).saveUser(client);
+        verifyNoInteractions(restaurantExternalPort, authenticatedUserPort);
+    }
+
+    @Test
+    void shouldThrowInvalidUserDataExceptionWhenClientIsNull() {
+
+        InvalidUserDataException exception = assertThrows(InvalidUserDataException.class,
+                () -> userUseCase.createClient(null));
+
+        assertEquals("User data must not be null", exception.getMessage());
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"correo-sin-arroba", "cliente@", "@dominio.com"})
+    void shouldRejectClientWhenEmailFormatIsInvalid(String invalidEmail) {
+
+        User client = buildClient();
+        client.setEmail(invalidEmail);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createClient(client));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"30011122334455", "+5730011122334", "300-111-2233"})
+    void shouldRejectClientWhenPhoneIsInvalid(String invalidPhone) {
+
+        User client = buildClient();
+        client.setPhone(invalidPhone);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createClient(client));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"10940A5411", "1094.045.411", "-1094045411"})
+    void shouldRejectClientWhenDocumentNumberIsNotNumeric(String invalidDocument) {
+
+        User client = buildClient();
+        client.setDocumentNumber(invalidDocument);
+
+        assertThrows(InvalidUserDataException.class, () -> userUseCase.createClient(client));
+        verifyNoInteractions(userPersistencePort, rolePersistencePort, passwordEncoderPort);
+    }
+
+    @Test
+    void shouldRejectClientWhenEmailAlreadyExists() {
+
+        User client = buildClient();
+        when(userPersistencePort.existsByEmail(client.getEmail())).thenReturn(true);
+
+        UserAlreadyExistsException exception = assertThrows(UserAlreadyExistsException.class,
+                () -> userUseCase.createClient(client));
+
+        assertEquals(DomainMessages.EMAIL_ALREADY_EXISTS, exception.getMessage());
+        verify(userPersistencePort, never()).saveUser(any(User.class));
+    }
+
+    @Test
+    void shouldRejectClientWhenDocumentNumberAlreadyExists() {
+
+        User client = buildClient();
+        when(userPersistencePort.existsByEmail(client.getEmail())).thenReturn(false);
+        when(userPersistencePort.existsByDocumentNumber(client.getDocumentNumber())).thenReturn(true);
+
+        UserAlreadyExistsException exception = assertThrows(UserAlreadyExistsException.class,
+                () -> userUseCase.createClient(client));
+
+        assertEquals(DomainMessages.DOCUMENT_NUMBER_ALREADY_EXISTS, exception.getMessage());
+        verify(userPersistencePort, never()).saveUser(any(User.class));
+    }
+
+    @Test
+    void shouldThrowRoleNotFoundExceptionWhenClientRoleDoesNotExist() {
+
+        User client = buildClient();
+        when(userPersistencePort.existsByEmail(client.getEmail())).thenReturn(false);
+        when(userPersistencePort.existsByDocumentNumber(client.getDocumentNumber())).thenReturn(false);
+        when(rolePersistencePort.findByName(RoleName.CLIENT.name())).thenReturn(Optional.empty());
+
+        assertThrows(RoleNotFoundException.class, () -> userUseCase.createClient(client));
+        verify(userPersistencePort, never()).saveUser(any(User.class));
+    }
+
+    private User buildClient() {
+
+        validUser.setBirthDate(null);
+        return validUser;
+    }
+
     private User buildEmployee() {
 
         validUser.setBirthDate(null);
